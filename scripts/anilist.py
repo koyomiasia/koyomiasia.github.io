@@ -47,15 +47,26 @@ query ($page: Int, $debut: Int, $fin: Int) {
 }
 """ % MEDIA_FIELDS
 
-MEDIA_QUERY = """
-query ($page: Int, $type: MediaType, $debut: FuzzyDateInt, $fin: FuzzyDateInt) {
+def _requete_media(filtres: str, arguments: str) -> str:
+    return """
+query ($page: Int%s) {
   Page(page: $page, perPage: 50) {
     pageInfo { hasNextPage }
-    media(type: $type, startDate_greater: $debut, startDate_lesser: $fin,
-          isAdult: false, sort: POPULARITY_DESC) { %s }
+    media(%s, isAdult: false, sort: POPULARITY_DESC) { %s }
   }
 }
-""" % MEDIA_FIELDS
+""" % (arguments, filtres, MEDIA_FIELDS)
+
+
+MEDIA_QUERY = _requete_media(
+    "type: $type, startDate_greater: $debut, startDate_lesser: $fin",
+    ", $type: MediaType, $debut: FuzzyDateInt, $fin: FuzzyDateInt")
+MEDIA_PAYS_QUERY = _requete_media(
+    "type: $type, countryOfOrigin: $pays, startDate_greater: $debut, startDate_lesser: $fin",
+    ", $type: MediaType, $pays: CountryCode, $debut: FuzzyDateInt, $fin: FuzzyDateInt")
+EN_COURS_QUERY = _requete_media(
+    "type: $type, countryOfOrigin: $pays, status: RELEASING",
+    ", $type: MediaType, $pays: CountryCode")
 
 
 class AniListError(RuntimeError):
@@ -117,6 +128,15 @@ def diffusions(debut_ts: int, fin_ts: int, max_pages: int = 12) -> list:
     return _paginer(AIRING_QUERY, {"debut": debut_ts, "fin": fin_ts}, "airingSchedules", max_pages)
 
 
-def nouveautes(type_media: str, debut: int, fin: int, max_pages: int = 2) -> list:
-    """Séries (ANIME ou MANGA) qui commencent entre deux dates AAAAMMJJ."""
+def nouveautes(type_media: str, debut: int, fin: int, pays: str | None = None, max_pages: int = 2) -> list:
+    """Séries (ANIME ou MANGA) qui commencent entre deux dates AAAAMMJJ,
+    éventuellement limitées à un pays d'origine (JP, KR…)."""
+    if pays:
+        return _paginer(MEDIA_PAYS_QUERY, {"type": type_media, "pays": pays, "debut": debut, "fin": fin},
+                        "media", max_pages)
     return _paginer(MEDIA_QUERY, {"type": type_media, "debut": debut, "fin": fin}, "media", max_pages)
+
+
+def en_cours(type_media: str, pays: str, max_pages: int = 1) -> list:
+    """Séries en cours de publication les plus populaires d'un pays."""
+    return _paginer(EN_COURS_QUERY, {"type": type_media, "pays": pays}, "media", max_pages)

@@ -18,7 +18,8 @@ jours_futurs = 7        # Épisodes à venir à afficher
 pays = ["JP", "CN", "KR"]   # Pays d'origine gardés pour les animes (JP = Japon)
 manga_jours_passes = 30     # Nouveaux mangas : fenêtre autour d'aujourd'hui
 manga_jours_futurs = 30
-anime_a_venir_jours = 90    # Nouveaux animes annoncés
+anime_a_venir_jours = 90
+manhwa_jours_passes = 60   # Nouveaux manhwas : commencés depuis 60 jours au plus    # Nouveaux animes annoncés
 
 [pub]
 # Mettre actif = true une fois le compte publicitaire validé.
@@ -124,3 +125,69 @@ anilist = ["MANGA Plus", "Manga Plus"]
 accueil = "https://mangaplus.shueisha.co.jp"
 affiliation = ""
 modele = ""
+
+# Plateformes de lecture de manhwas / webtoons (lecture = true : liens acceptés
+# même quand AniList ne les classe pas en « STREAMING »).
+[plateformes.webtoon]
+nom = "WEBTOON"
+anilist = ["WEBTOON", "Webtoon", "LINE Webtoon", "Naver Webtoon"]
+accueil = "https://www.webtoons.com/fr/"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.piccoma]
+nom = "Piccoma"
+anilist = ["Piccoma", "PICCOMA"]
+accueil = "https://fr.piccoma.com"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.verytoon]
+nom = "Verytoon"
+anilist = ["Verytoon"]
+accueil = "https://www.verytoon.com"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.tappytoon]
+nom = "Tappytoon"
+anilist = ["Tappytoon"]
+accueil = "https://www.tappytoon.com"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.tapas]
+nom = "Tapas"
+anilist = ["Tapas"]
+accueil = "https://tapas.io"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.kakaopage]
+nom = "KakaoPage"
+anilist = ["KakaoPage", "Kakao Page", "KakaoWebtoon", "Kakao Webtoon"]
+accueil = "https://page.kakao.com"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.manta]
+nom = "Manta"
+anilist = ["Manta"]
+accueil = "https://manta.net"
+affiliation = ""
+modele = ""
+lecture = true
+
+[plateformes.lezhin]
+nom = "Lezhin"
+anilist = ["Lezhin", "Lezhin Comics"]
+accueil = "https://www.lezhinus.com"
+affiliation = ""
+modele = ""
+lecture = true

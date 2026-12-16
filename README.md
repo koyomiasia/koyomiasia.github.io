@@ -9,7 +9,8 @@ d'AniList, publié gratuitement sur GitHub Pages.
 |---|---|---|
 | `index.html` | Épisodes d'anime d'hier à J+7, jour par jour, heure de Paris | AniList (auto) |
 | `a-venir.html` | Nouveaux animes qui démarrent dans les 90 jours | AniList (auto) |
-| `manga.html` | Nouvelles séries manga/manhwa (±30 jours) | AniList (auto) |
+| `manga.html` | Nouvelles séries manga au Japon (±30 jours) | AniList (auto) |
+| `manhwa.html`, `manhwa-en-cours.html` | Nouveaux manhwas, manhwas populaires en cours, liens de lecture légale (VF en priorité) | AniList (auto) |
 | `gl-dramas.html` | GL thaï et dramas (**désactivée** : `gl_dramas = true` dans `[sections]` pour l'activer) | `data/gl_dramas.toml` (à la main) |
 | `mentions-legales.html`, `confidentialite.html` | Pages légales (à compléter) | |
 

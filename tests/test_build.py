@@ -64,6 +64,17 @@ class TestSite(unittest.TestCase):
         gl = build.page_gl(cfg, plats, [], dt.datetime(2026, 12, 16, 12))
         self.assertIn("Section en préparation", gl)
 
+    def test_manhwa(self):
+        mh = (self.dossier / "manhwa.html").read_text(encoding="utf-8")
+        self.assertIn("Manhwa Nouveau", mh)
+        self.assertIn("webtoons.com/fr/x", mh)
+        self.assertNotIn("webtoons.com/en/x", mh)
+        self.assertIn("WEBTOON (VF)", mh)
+        self.assertIn("Tapas (EN)", mh)
+        pop = (self.dossier / "manhwa-en-cours.html").read_text(encoding="utf-8")
+        self.assertIn("n° 1", pop)
+        self.assertIn("Manhwa Deux", pop)
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)
