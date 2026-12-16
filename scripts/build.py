@@ -280,13 +280,17 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
         nom = "Aujourd'hui" if jour == aujourd_hui else "Hier" if jour == aujourd_hui - dt.timedelta(1) \
             else "Demain" if jour == aujourd_hui + dt.timedelta(1) else JOURS[jour.weekday()].capitalize()
         sommaire.append(f'<a href="#{ident}">{e(nom)} {jour.day}</a>')
+        if nom in ("Hier", "Aujourd'hui", "Demain"):
+            titre_jour = f"{e(nom)} <small>{e(date_fr(jour))}</small>"
+        else:
+            titre_jour = e(date_fr(jour).capitalize())
         cartes = []
         for quand, d in sorted(par_jour[jour], key=lambda x: (x[0], -(x[1]["media"].get("popularity") or 0))):
             m = d["media"]
             ep = f'Épisode {d["episode"]}' + (f' / {m["episodes"]}' if m.get("episodes") else "")
             cartes.append(carte(plats, m, [f"{quand:%H:%M}", ep, FORMATS.get(m.get("format"), "")]))
         sections.append(
-            f'<section class="jour" id="{ident}"><h2>{e(nom)} <small>{e(date_fr(jour))}</small></h2>'
+            f'<section class="jour" id="{ident}"><h2>{titre_jour}</h2>'
             f'<div class="grille">{"".join(cartes)}</div></section>'
         )
         if i == 1:
