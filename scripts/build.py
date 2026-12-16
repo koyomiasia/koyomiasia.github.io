@@ -222,6 +222,7 @@ CATEGORIES = [
     ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes")]),
     ("Manga", [("manga.html", "Nouveautés au Japon")]),
     ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français")]),
+    ("Déjà vus", [("deja-vus.html", "Ma liste")]),
 ]
 CATEGORIE_GL = ("GL thaï & dramas", [("gl-dramas.html", "En ce moment")])
 
@@ -305,6 +306,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
   <a href="confidentialite.html">Confidentialité et cookies</a></p>
 </footer>
 {SCRIPT_FILTRES if 'class="filtres"' in contenu else ""}
+<script src="vus.js" defer></script>
 </body>
 </html>
 """
@@ -323,6 +325,11 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
         liens = plats.depuis_anilist(media)
     fiche = url_sure(media.get("siteUrl"))
     cats = " ".join(categories_de(media))
+    genre_media = "manga" if media.get("type") == "MANGA" or media.get("chapters") or media.get("format") in (
+        "MANGA", "ONE_SHOT", "NOVEL") else "anime"
+    vu = (f'<button type="button" class="vu" data-id="{media.get("id")}" data-titre="{e(principal)}" '
+          f'data-img="{e(img or "")}" data-url="{e(fiche or "")}" data-type="{genre_media}" '
+          f'aria-pressed="false">Déjà vu ?</button>') if media.get("id") else ""
     return f"""<article class="carte" data-cat="{e(cats)}">
   {image}
   <div class="infos">
@@ -331,7 +338,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     <p class="details">{" · ".join(e(d) for d in details if d)}</p>
     {f'<p class="genres">{e(", ".join(genres))}</p>' if genres else ""}
     {plats.html_liens(liens)}
-    {f'<a class="fiche" href="{e(fiche)}" rel="noopener" target="_blank">Fiche AniList</a>' if fiche else ""}
+    <div class="bas-carte">{vu}{f'<a class="fiche" href="{e(fiche)}" rel="noopener" target="_blank">Fiche AniList</a>' if fiche else ""}</div>
   </div>
 </article>"""
 
@@ -555,6 +562,9 @@ légales. Certains liens sont des liens d'affiliation.</p>""", maj)
 def confidentialite(cfg, maj) -> str:
     return page_texte(cfg, "confidentialite.html", "Confidentialité et cookies", """
 <p>Ce site ne crée pas de compte et ne collecte aucune donnée personnelle de lui-même.</p>
+<p>La liste « Déjà vus » est enregistrée uniquement dans votre navigateur (stockage local).
+Elle n'est jamais envoyée à nos serveurs ni à personne d'autre. Vider les données du site
+dans votre navigateur l'efface.</p>
 <p>Si de la publicité est affichée, notre régie publicitaire (par exemple Google AdSense)
 peut déposer des cookies pour mesurer l'audience et personnaliser les annonces. Ces cookies
 ne sont déposés qu'avec votre accord, recueilli via le bandeau de consentement.
@@ -619,6 +629,10 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             "MANGA", maj, encadre_lecture(plats), titre_seo="Nouveaux manhwas et webtoons à lire en français",
             fr_seul=True, recents_d_abord=True),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
+        "deja-vus.html": page(cfg, "deja-vus.html", "Mes animes, mangas et manhwas déjà vus",
+            "Cochez « Déjà vu ? » sur n'importe quelle carte du site pour la retrouver ici. "
+            "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé.",
+            '<div id="liste-vus"><p class="vide">Chargement…</p></div>', maj),
         "mentions-legales.html": mentions(cfg, maj),
         "confidentialite.html": confidentialite(cfg, maj),
     }
@@ -626,7 +640,8 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
     for nom, contenu in pages.items():
         (sortie / nom).write_text(contenu, encoding="utf-8")
-    shutil.copy(RACINE / "static" / "style.css", sortie / "style.css")
+    for nom in ("style.css", "vus.js"):
+        shutil.copy(RACINE / "static" / nom, sortie / nom)
 
     base = cfg["site"]["url_base"]
     urls = "".join(

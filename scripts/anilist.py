@@ -18,6 +18,7 @@ USER_AGENT = "calendrier-sorties-fr/1.0"
 # Champs communs à toutes les fiches (anime ou manga).
 MEDIA_FIELDS = """
   id
+  type
   siteUrl
   isAdult
   format
