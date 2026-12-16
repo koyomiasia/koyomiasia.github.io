@@ -79,7 +79,8 @@ def barre_filtres(cles_presentes: set[str]) -> str:
     puces = ['<button type="button" class="filtre" data-filtre="" aria-pressed="true">Tous</button>']
     puces += [f'<button type="button" class="filtre" data-filtre="{cle}" aria-pressed="false">{e(nom)}</button>'
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
-    return ('<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
+    return ('<p class="titre-filtres">Catégories</p>'
+            '<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
             + '</div><p class="vide filtre-vide" hidden>Aucun anime de cette catégorie sur cette page.</p>')
 
 
@@ -391,6 +392,7 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
     contenu = (
         avertissement
         + barre_filtres(presentes)
+        + '<p class="titre-filtres">Jours</p>'
         + f'<nav class="jours">{"".join(sommaire)}</nav>'
         + "".join(sections)
         + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])

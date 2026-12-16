@@ -28,9 +28,6 @@ h1 { margin: .5rem 0 .2rem; font-size: 1.7rem; }
 .intro { color: var(--doux); margin-top: 0; }
 h2 { margin: 2rem 0 .8rem; font-size: 1.3rem; }
 h2 small { font-weight: 400; color: var(--doux); font-size: .9rem; }
-.jours { display: flex; gap: .4rem; overflow-x: auto; padding: .3rem 0; }
-.jours a { flex: none; padding: .35rem .8rem; border: 1px solid var(--bord); border-radius: 999px;
-           text-decoration: none; background: var(--carte); }
 .jour { scroll-margin-top: 5rem; }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; }
 .carte { display: flex; gap: .8rem; padding: .7rem; background: var(--carte);
@@ -58,9 +55,13 @@ footer { max-width: 1100px; margin: 3rem auto 0; padding: 1rem; font-size: .82re
          border-top: 1px solid var(--bord); }
 .avertissement { margin: .5rem 0 1rem; padding: .7rem 1rem; border-left: 4px solid var(--accent);
                  background: var(--accent-clair); border-radius: 8px; font-size: .92rem; }
-.filtres { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
-.filtre { font: inherit; font-size: .88rem; padding: .3rem .8rem; border-radius: 999px; cursor: pointer;
-          border: 1px solid var(--bord); background: var(--carte); color: var(--texte); }
+.filtres, .jours { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .3rem 0;
+                   margin: .6rem 0; scrollbar-width: thin; }
+.filtre, .jours a { flex: none; font: inherit; font-size: .9rem; font-weight: 600; padding: .35rem .9rem;
+                    border-radius: 999px; cursor: pointer; text-decoration: none;
+                    border: 1px solid var(--bord); background: var(--carte); color: var(--doux); }
 .filtre[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { .filtre[aria-pressed="true"] { color: #12121a; } }
+.titre-filtres { margin: 1rem 0 0; font-size: .8rem; font-weight: 600; color: var(--doux);
+                 text-transform: uppercase; letter-spacing: .04em; }
 [hidden] { display: none !important; }
