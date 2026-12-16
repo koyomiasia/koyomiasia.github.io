@@ -24,6 +24,7 @@ MEDIA_FIELDS = """
   countryOfOrigin
   popularity
   genres
+  tags { name rank isMediaSpoiler }
   episodes
   chapters
   volumes

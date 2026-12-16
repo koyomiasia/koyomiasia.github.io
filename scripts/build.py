@@ -41,8 +41,75 @@ GENRES = {
     "Romance": "Romance", "Sci-Fi": "Science-fiction", "Slice of Life": "Tranche de vie",
     "Sports": "Sport", "Supernatural": "Surnaturel", "Thriller": "Thriller",
 }
-LANGUES = {"french": "VF", "english": "EN", "korean": "KR", "japanese": "JP", "chinese": "CN",
+LANGUES = {"french": "FR", "english": "EN", "korean": "KR", "japanese": "JP", "chinese": "CN",
            "spanish": "ES", "german": "DE", "italian": "IT", "portuguese": "PT"}
+# Catégories proposées en filtre sur les pages anime : (clé, libellé, genres AniList, tags AniList).
+CATEGORIES_ANIME = [
+    ("isekai", "Isekai", [], ["Isekai"]),
+    ("shonen", "Shōnen", [], ["Shounen"]),
+    ("shojo", "Shōjo", [], ["Shoujo"]),
+    ("seinen", "Seinen", [], ["Seinen"]),
+    ("josei", "Josei", [], ["Josei"]),
+    ("action", "Action", ["Action"], []),
+    ("aventure", "Aventure", ["Adventure"], []),
+    ("comedie", "Comédie", ["Comedy"], []),
+    ("romance", "Romance", ["Romance"], []),
+    ("fantasy", "Fantasy", ["Fantasy"], []),
+    ("tranche", "Tranche de vie", ["Slice of Life"], []),
+    ("scifi", "Science-fiction", ["Sci-Fi"], []),
+    ("mystere", "Mystère", ["Mystery"], []),
+    ("horreur", "Horreur", ["Horror"], []),
+    ("sport", "Sport", ["Sports"], []),
+    ("mecha", "Mecha", ["Mecha"], []),
+    ("donghua", "Donghua (chinois)", [], []),
+]
+
+
+def categories_de(media: dict) -> list[str]:
+    genres = set(media.get("genres") or [])
+    tags = {t["name"] for t in (media.get("tags") or [])
+            if (t.get("rank") or 0) >= 60 and not t.get("isMediaSpoiler")}
+    cats = [cle for cle, _, g, t in CATEGORIES_ANIME if genres & set(g) or tags & set(t)]
+    if media.get("countryOfOrigin") == "CN":
+        cats.append("donghua")
+    return cats
+
+
+def barre_filtres(cles_presentes: set[str]) -> str:
+    puces = ['<button type="button" class="filtre" data-filtre="" aria-pressed="true">Tous</button>']
+    puces += [f'<button type="button" class="filtre" data-filtre="{cle}" aria-pressed="false">{e(nom)}</button>'
+              for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
+    return ('<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
+            + '</div><p class="vide filtre-vide" hidden>Aucun anime de cette catégorie sur cette page.</p>')
+
+
+SCRIPT_FILTRES = """<script>
+(function () {
+  var boutons = document.querySelectorAll('.filtre');
+  if (!boutons.length) return;
+  function appliquer(cle) {
+    boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filtre === cle ? 'true' : 'false'); });
+    var visibles = 0;
+    document.querySelectorAll('.carte[data-cat]').forEach(function (c) {
+      var ok = !cle || (' ' + c.dataset.cat + ' ').indexOf(' ' + cle + ' ') >= 0;
+      c.hidden = !ok; if (ok) visibles++;
+    });
+    document.querySelectorAll('main section').forEach(function (s) {
+      if (!s.querySelector('.carte[data-cat]')) return;
+      s.hidden = !s.querySelector('.carte[data-cat]:not([hidden])');
+    });
+    document.querySelectorAll('.jours a').forEach(function (a) {
+      var s = document.querySelector(a.getAttribute('href')); if (s) a.hidden = s.hidden;
+    });
+    document.querySelector('.filtre-vide').hidden = visibles > 0;
+    history.replaceState(null, '', cle ? '#' + cle : location.pathname);
+  }
+  boutons.forEach(function (b) { b.addEventListener('click', function () { appliquer(b.dataset.filtre); }); });
+  var depart = location.hash.slice(1);
+  if (depart && document.querySelector('.filtre[data-filtre="' + depart + '"]')) appliquer(depart);
+})();
+</script>"""
+
 PAYS = {"JP": "Japon", "CN": "Chine", "KR": "Corée du Sud", "TW": "Taïwan"}
 
 e = html.escape
@@ -151,7 +218,7 @@ class Plateformes:
 CATEGORIES = [
     ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes")]),
     ("Manga", [("manga.html", "Nouveautés au Japon")]),
-    ("Manhwa", [("manhwa.html", "Nouveaux manhwas"), ("manhwa-en-cours.html", "Populaires en cours")]),
+    ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français")]),
 ]
 CATEGORIE_GL = ("GL thaï & dramas", [("gl-dramas.html", "En ce moment")])
 
@@ -234,6 +301,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
   <p><a href="mentions-legales.html">Mentions légales</a> ·
   <a href="confidentialite.html">Confidentialité et cookies</a></p>
 </footer>
+{SCRIPT_FILTRES if 'class="filtres"' in contenu else ""}
 </body>
 </html>
 """
@@ -251,7 +319,8 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     if liens is None:
         liens = plats.depuis_anilist(media)
     fiche = url_sure(media.get("siteUrl"))
-    return f"""<article class="carte">
+    cats = " ".join(categories_de(media))
+    return f"""<article class="carte" data-cat="{e(cats)}">
   {image}
   <div class="infos">
     <h3>{e(principal)}</h3>
@@ -318,8 +387,10 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
         "(Crunchyroll, ADN…). La <strong>VF</strong> sort en général plusieurs semaines après, "
         "et pas pour toutes les séries.</p>"
     )
+    presentes = {c for jour in par_jour.values() for _, d in jour for c in categories_de(d["media"])}
     contenu = (
         avertissement
+        + barre_filtres(presentes)
         + f'<nav class="jours">{"".join(sommaire)}</nav>'
         + "".join(sections)
         + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])
@@ -330,16 +401,26 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
                 titre_seo="Calendrier anime : sorties et horaires de la semaine")
 
 
-def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, encadre, titre_seo=None) -> str:
+def liens_fr(plats: Plateformes, media: dict) -> list:
+    """Uniquement les liens officiels en français (sans l'étiquette, implicite)."""
+    return [(cle, url) for cle, url, langue in plats.depuis_anilist(media) if langue == "FR"]
+
+
+def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, encadre, titre_seo=None,
+               fr_seul=False, recents_d_abord=False) -> str:
     items = []
     for m in medias:
         if not garder(m, cfg):
+            continue
+        if fr_seul and not liens_fr(plats, m):
             continue
         if type_media == "MANGA" and m.get("format") == "NOVEL":
             continue  # les light novels ne sont pas des mangas
         quand, txt = date_floue(m.get("startDate"))
         items.append((quand or dt.date.max, txt, m))
     items.sort(key=lambda x: (x[0], -(x[2].get("popularity") or 0)))
+    if recents_d_abord:
+        items.sort(key=lambda x: (x[0] == dt.date.max, -x[0].toordinal() if x[0] != dt.date.max else 0))
 
     par_mois: dict[str, list] = {}
     for quand, txt, m in items:
@@ -347,36 +428,38 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
         details = [f"Début : {txt}", FORMATS.get(m.get("format"), ""), PAYS.get(m.get("countryOfOrigin"), "")]
         if type_media == "MANGA":
             details.append("En cours" if m.get("status") == "RELEASING" else "")
-        par_mois.setdefault(cle, []).append(carte(plats, m, details))
+        par_mois.setdefault(cle, []).append(carte(plats, m, details, liens_fr(plats, m) if fr_seul else None))
     sections = [
         f'<section><h2>{e(mois)}</h2><div class="grille">{"".join(c)}</div></section>'
         for mois, c in par_mois.items()
     ] or ['<p class="vide">Rien de prévu pour le moment.</p>']
     milieu = len(sections) // 2
     sections.insert(milieu, bloc_pub(cfg, "milieu"))
+    if type_media == "ANIME":
+        sections.insert(0, barre_filtres({c for _, _, m in items for c in categories_de(m)}))
     return page(cfg, fichier, titre_page, intro, "".join(sections) + encadre, maj, titre_seo)
 
 
 def encadre_lecture(plats: Plateformes) -> str:
-    cles = [c for c in ("webtoon", "piccoma", "verytoon", "tappytoon", "tapas") if c in plats.par_cle]
+    cles = [c for c in ("webtoon", "piccoma", "verytoon") if c in plats.par_cle]
     liens = plats.html_liens([(c, None) for c in cles])
-    return f'<section class="ou-regarder"><h2>Où lire légalement ?</h2>{liens}</section>'
+    return f'<section class="ou-regarder"><h2>Où lire des manhwas en français ?</h2>{liens}</section>'
 
 
 def page_populaires(cfg, plats, medias, maj) -> str:
     cartes = []
-    for rang, m in enumerate([m for m in medias if garder(m, cfg)], 1):
+    for rang, m in enumerate([m for m in medias if garder(m, cfg) and liens_fr(plats, m)], 1):
         _, txt = date_floue(m.get("startDate"))
         details = [f"n° {rang}", f"depuis {txt}" if txt != "date inconnue" else "",
                    f'{m["chapters"]} chapitres' if m.get("chapters") else ""]
-        cartes.append(carte(plats, m, details))
+        cartes.append(carte(plats, m, details, liens_fr(plats, m)))
     contenu = (f'<div class="grille">{"".join(cartes[:24])}</div>' + bloc_pub(cfg, "milieu")
                + f'<div class="grille">{"".join(cartes[24:])}</div>') if cartes else \
         '<p class="vide">Liste indisponible pour le moment.</p>'
-    return page(cfg, "manhwa-en-cours.html", "Manhwa : les plus populaires en cours",
-                "Les manhwas en cours de publication les plus suivis, classés par popularité, avec les "
-                "plateformes légales où les lire.", contenu + encadre_lecture(plats), maj,
-                titre_seo="Manhwas populaires en cours : où les lire légalement")
+    return page(cfg, "manhwa-en-cours.html", "Manhwa : les plus populaires, en français",
+                "Les manhwas en cours de publication les plus suivis, classés par popularité, "
+                "uniquement ceux qu'on peut lire légalement en français.", contenu + encadre_lecture(plats), maj,
+                titre_seo="Manhwas populaires à lire en français légalement")
 
 
 def charger_gl(chemin: Path, plats: Plateformes) -> list[dict]:
@@ -499,10 +582,10 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     print(f"  {len(ma)} séries")
     print("AniList : nouveaux manhwas…")
     mh = anilist.nouveautes("MANGA", aaaammjj(jour - dt.timedelta(days=a["manhwa_jours_passes"])),
-                            fenetre[1], pays="KR")
+                            fenetre[1], pays="KR", max_pages=4)
     print(f"  {len(mh)} séries")
     print("AniList : manhwas populaires en cours…")
-    mc = anilist.en_cours("MANGA", "KR")
+    mc = anilist.en_cours("MANGA", "KR", max_pages=4)
     print(f"  {len(mc)} séries")
     return {"genere_le": maintenant.isoformat(), "diffusions": diff, "anime_a_venir": av, "manga": ma,
             "manhwa": mh, "manhwa_en_cours": mc}
@@ -526,10 +609,11 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             "Les tomes français sortent en général plusieurs mois ou années plus tard.",
             "MANGA", maj, "", titre_seo="Calendrier manga : les nouvelles séries au Japon"),
         "manhwa.html": page_liste(
-            cfg, plats, donnees.get("manhwa", []), "manhwa.html", "Manhwa : les nouvelles séries",
-            "Les nouveaux manhwas (webtoons coréens) qui démarrent en ce moment, avec les plateformes "
-            "légales où les lire, en français (VF) quand c'est possible.",
-            "MANGA", maj, encadre_lecture(plats), titre_seo="Nouveaux manhwas et webtoons à lire légalement"),
+            cfg, plats, donnees.get("manhwa", []), "manhwa.html", "Manhwa : les nouveautés en français",
+            "Les manhwas (webtoons coréens) lancés ces derniers mois et disponibles légalement en "
+            "français, des plus récents aux plus anciens.",
+            "MANGA", maj, encadre_lecture(plats), titre_seo="Nouveaux manhwas et webtoons à lire en français",
+            fr_seul=True, recents_d_abord=True),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
         "mentions-legales.html": mentions(cfg, maj),
         "confidentialite.html": confidentialite(cfg, maj),

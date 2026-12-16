@@ -69,11 +69,19 @@ class TestSite(unittest.TestCase):
         self.assertIn("Manhwa Nouveau", mh)
         self.assertIn("webtoons.com/fr/x", mh)
         self.assertNotIn("webtoons.com/en/x", mh)
-        self.assertIn("WEBTOON (VF)", mh)
-        self.assertIn("Tapas (EN)", mh)
+        self.assertNotIn("tapas.io/series", mh)  # lien anglais masqué
         pop = (self.dossier / "manhwa-en-cours.html").read_text(encoding="utf-8")
-        self.assertIn("n° 1", pop)
-        self.assertIn("Manhwa Deux", pop)
+        self.assertNotIn("Manhwa Deux", pop)  # aucun lien français
+        self.assertNotIn("Manhwa Populaire", pop)  # lien anglais seulement
+
+    def test_categories(self):
+        self.assertIn('data-filtre="isekai"', self.semaine)
+        self.assertNotIn('data-filtre="shojo"', self.semaine)  # rang de tag trop faible
+        self.assertIn('data-filtre="donghua"', self.semaine)    # série chinoise (Gamma)
+        self.assertIn("isekai action", self.semaine)
+        self.assertIn("aria-pressed", self.semaine)
+        manga = (self.dossier / "manga.html").read_text(encoding="utf-8")
+        self.assertNotIn('class="filtres"', manga)
 
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")

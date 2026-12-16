@@ -58,6 +58,18 @@
       "type": "INFO",
       "language": null
      }
+    ],
+    "tags": [
+     {
+      "name": "Isekai",
+      "rank": 90,
+      "isMediaSpoiler": false
+     },
+     {
+      "name": "Shoujo",
+      "rank": 40,
+      "isMediaSpoiler": false
+     }
     ]
    }
   },

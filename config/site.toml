@@ -18,8 +18,8 @@ jours_futurs = 7        # Épisodes à venir à afficher
 pays = ["JP", "CN", "KR"]   # Pays d'origine gardés pour les animes (JP = Japon)
 manga_jours_passes = 30     # Nouveaux mangas : fenêtre autour d'aujourd'hui
 manga_jours_futurs = 30
-anime_a_venir_jours = 90
-manhwa_jours_passes = 60   # Nouveaux manhwas : commencés depuis 60 jours au plus    # Nouveaux animes annoncés
+anime_a_venir_jours = 90    # Nouveaux animes annoncés
+manhwa_jours_passes = 365   # Nouveaux manhwas : lancés depuis un an au plus (filtrés : lisibles en français)
 
 [pub]
 # Mettre actif = true une fois le compte publicitaire validé.
