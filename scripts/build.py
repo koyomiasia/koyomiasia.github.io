@@ -50,6 +50,8 @@ CATEGORIES_ANIME = [
     ("shojo", "Shōjo", [], ["Shoujo"]),
     ("seinen", "Seinen", [], ["Seinen"]),
     ("josei", "Josei", [], ["Josei"]),
+    ("yuri", "Yuri (GL)", [], ["Yuri", "Girls' Love", "Shoujo Ai"]),
+    ("yaoi", "Yaoi (BL)", [], ["Boys' Love", "Yaoi", "Shounen Ai"]),
     ("action", "Action", ["Action"], []),
     ("aventure", "Aventure", ["Adventure"], []),
     ("comedie", "Comédie", ["Comedy"], []),

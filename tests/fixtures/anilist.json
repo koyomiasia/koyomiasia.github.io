@@ -112,6 +112,13 @@
       "type": "STREAMING",
       "language": null
      }
+    ],
+    "tags": [
+     {
+      "name": "Boys' Love",
+      "rank": 80,
+      "isMediaSpoiler": false
+     }
     ]
    }
   },

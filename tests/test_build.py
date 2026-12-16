@@ -76,6 +76,7 @@ class TestSite(unittest.TestCase):
 
     def test_categories(self):
         self.assertIn('data-filtre="isekai"', self.semaine)
+        self.assertIn('data-filtre="yaoi"', self.semaine)
         self.assertNotIn('data-filtre="shojo"', self.semaine)  # rang de tag trop faible
         self.assertIn('data-filtre="donghua"', self.semaine)    # série chinoise (Gamma)
         self.assertIn("isekai action", self.semaine)
