@@ -1,0 +1,126 @@
+# Réglages généraux du site. Fichier à modifier à la main.
+
+[site]
+nom = "KoyomiAsia"
+description = "KoyomiAsia, le calendrier des sorties anime et manga à l'heure française, avec les plateformes légales pour regarder."
+url_base = "https://koyomiasia.github.io"   # Adresse finale du site, sans / à la fin
+fuseau = "Europe/Paris"
+editeur = "Trinity5FD"                # Nom ou pseudo affiché dans les mentions légales
+contact = "KoyomiAsia@gmail.com"                           # Adresse de contact affichée dans les mentions légales
+
+[sections]
+# Section GL thaï / dramas : désactivée pour l'instant. Mettre true pour l'afficher.
+gl_dramas = false
+
+[anilist]
+jours_passes = 1        # Épisodes déjà sortis à garder sur la page
+jours_futurs = 7        # Épisodes à venir à afficher
+pays = ["JP", "CN", "KR"]   # Pays d'origine gardés pour les animes (JP = Japon)
+manga_jours_passes = 30     # Nouveaux mangas : fenêtre autour d'aujourd'hui
+manga_jours_futurs = 30
+anime_a_venir_jours = 90    # Nouveaux animes annoncés
+
+[pub]
+# Mettre actif = true une fois le compte publicitaire validé.
+actif = false
+adsense_client = ""     # ex. "ca-pub-1234567890123456"
+# Identifiants de blocs publicitaires, par emplacement.
+emplacements = { haut = "", milieu = "", bas = "" }
+
+# ---------------------------------------------------------------------------
+# Plateformes LÉGALES uniquement. Toute plateforme absente de cette liste
+# n'est jamais affichée, même si AniList la cite. Le fichier des GL/dramas
+# ne peut citer que ces clés : c'est le garde-fou anti-sites pirates.
+#
+#  - anilist   : nom du site tel qu'AniList l'écrit dans ses liens externes
+#  - accueil   : page d'accueil officielle
+#  - affiliation : lien d'affiliation (laisser vide si aucun programme).
+#                  Il remplace le lien vers l'accueil dans l'encadré
+#                  « Où regarder ». Les liens vers une fiche précise restent
+#                  directs, sauf si `modele` est rempli : {url} y est remplacé
+#                  par l'adresse de la fiche (encodée).
+# ---------------------------------------------------------------------------
+[plateformes.crunchyroll]
+nom = "Crunchyroll"
+anilist = ["Crunchyroll"]
+accueil = "https://www.crunchyroll.com/fr"
+affiliation = ""
+modele = ""
+
+[plateformes.adn]
+nom = "ADN"
+anilist = ["ADN", "Animation Digital Network"]
+accueil = "https://animationdigitalnetwork.com"
+affiliation = ""
+modele = ""
+
+[plateformes.netflix]
+nom = "Netflix"
+anilist = ["Netflix"]
+accueil = "https://www.netflix.com/fr/"
+affiliation = ""
+modele = ""
+
+[plateformes.disney]
+nom = "Disney+"
+anilist = ["Disney Plus", "Disney+"]
+accueil = "https://www.disneyplus.com/fr-fr"
+affiliation = ""
+modele = ""
+
+[plateformes.prime]
+nom = "Prime Video"
+anilist = ["Amazon Prime Video", "Prime Video"]
+accueil = "https://www.primevideo.com"
+affiliation = ""
+modele = ""
+
+[plateformes.hidive]
+nom = "HIDIVE"
+anilist = ["HIDIVE"]
+accueil = "https://www.hidive.com"
+affiliation = ""
+modele = ""
+
+[plateformes.youtube]
+nom = "YouTube (chaîne officielle)"
+anilist = ["YouTube"]
+accueil = "https://www.youtube.com"
+affiliation = ""
+modele = ""
+
+[plateformes.iqiyi]
+nom = "iQIYI"
+anilist = ["iQIYI", "iQ.com"]
+accueil = "https://www.iq.com"
+affiliation = ""
+modele = ""
+
+[plateformes.viki]
+nom = "Rakuten Viki"
+anilist = ["Viki", "Rakuten Viki"]
+accueil = "https://www.viki.com"
+affiliation = ""
+modele = ""
+
+[plateformes.gagaoolala]
+nom = "GagaOOLala"
+anilist = []
+accueil = "https://www.gagaoolala.com"
+affiliation = ""
+modele = ""
+
+[plateformes.wetv]
+nom = "WeTV"
+anilist = ["WeTV"]
+accueil = "https://wetv.vip"
+affiliation = ""
+modele = ""
+
+# Boutiques de mangas (liens d'affiliation possibles : Amazon Partenaires, Fnac, etc.)
+[plateformes.mangaplus]
+nom = "MANGA Plus"
+anilist = ["MANGA Plus", "Manga Plus"]
+accueil = "https://mangaplus.shueisha.co.jp"
+affiliation = ""
+modele = ""

@@ -1,0 +1,46 @@
+# Régénère le site chaque nuit à partir d'AniList et le publie sur GitHub Pages.
+# Réglage nécessaire une seule fois : Settings > Pages > Source = « GitHub Actions ».
+name: Générer et publier le site
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # chaque nuit vers 3 h 17 UTC (4 h 17 ou 5 h 17 à Paris)
+  push:
+    branches: [main]       # après chaque modification (ex. la liste GL/dramas)
+  workflow_dispatch:       # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Générer le site
+        run: python scripts/build.py --sortie dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

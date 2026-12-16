@@ -1,0 +1,122 @@
+"""Petit client pour l'API GraphQL d'AniList (https://graphql.anilist.co).
+
+Uniquement la bibliothèque standard Python : rien à installer.
+Les requêtes sont volontairement peu nombreuses (quelques pages par nuit)
+pour respecter la limite de débit et les conditions d'utilisation d'AniList
+(pas de collecte massive de données).
+"""
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.request
+
+API_URL = "https://graphql.anilist.co"
+USER_AGENT = "calendrier-sorties-fr/1.0"
+
+# Champs communs à toutes les fiches (anime ou manga).
+MEDIA_FIELDS = """
+  id
+  siteUrl
+  isAdult
+  format
+  countryOfOrigin
+  popularity
+  genres
+  episodes
+  chapters
+  volumes
+  status
+  startDate { year month day }
+  title { romaji english native }
+  coverImage { large color }
+  externalLinks { site url type language }
+"""
+
+AIRING_QUERY = """
+query ($page: Int, $debut: Int, $fin: Int) {
+  Page(page: $page, perPage: 50) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $debut, airingAt_lesser: $fin, sort: TIME) {
+      airingAt
+      episode
+      media { %s }
+    }
+  }
+}
+""" % MEDIA_FIELDS
+
+MEDIA_QUERY = """
+query ($page: Int, $type: MediaType, $debut: FuzzyDateInt, $fin: FuzzyDateInt) {
+  Page(page: $page, perPage: 50) {
+    pageInfo { hasNextPage }
+    media(type: $type, startDate_greater: $debut, startDate_lesser: $fin,
+          isAdult: false, sort: POPULARITY_DESC) { %s }
+  }
+}
+""" % MEDIA_FIELDS
+
+
+class AniListError(RuntimeError):
+    pass
+
+
+def requete(query: str, variables: dict, *, essais: int = 4, pause: float = 1.0) -> dict:
+    """Envoie une requête GraphQL et renvoie le champ `data`.
+
+    Réessaie en cas de limite de débit (429) ou d'erreur serveur, en
+    respectant l'en-tête Retry-After quand AniList le fournit.
+    """
+    corps = json.dumps({"query": query, "variables": variables}).encode()
+    for tentative in range(essais + 1):
+        req = urllib.request.Request(
+            API_URL,
+            data=corps,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as rep:
+                donnees = json.load(rep)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and tentative < essais:
+                attente = int(e.headers.get("Retry-After") or 0) or 5 * 2**tentative
+                print(f"  AniList HTTP {e.code}, nouvel essai dans {attente} s")
+                time.sleep(attente)
+                continue
+            raise AniListError(f"HTTP {e.code} : {e.read()[:300]!r}") from e
+        except urllib.error.URLError as e:
+            if tentative < essais:
+                time.sleep(5 * 2**tentative)
+                continue
+            raise AniListError(f"Réseau : {e}") from e
+
+        if donnees.get("errors"):
+            raise AniListError(json.dumps(donnees["errors"], ensure_ascii=False)[:500])
+        time.sleep(pause)  # reste poli avec l'API
+        return donnees["data"]
+    raise AniListError("Nombre d'essais dépassé")
+
+
+def _paginer(query: str, variables: dict, cle: str, max_pages: int) -> list:
+    resultats = []
+    for page in range(1, max_pages + 1):
+        data = requete(query, {**variables, "page": page})["Page"]
+        resultats.extend(data[cle])
+        if not data["pageInfo"]["hasNextPage"]:
+            break
+    return resultats
+
+
+def diffusions(debut_ts: int, fin_ts: int, max_pages: int = 12) -> list:
+    """Épisodes d'anime diffusés entre deux horodatages Unix."""
+    return _paginer(AIRING_QUERY, {"debut": debut_ts, "fin": fin_ts}, "airingSchedules", max_pages)
+
+
+def nouveautes(type_media: str, debut: int, fin: int, max_pages: int = 2) -> list:
+    """Séries (ANIME ou MANGA) qui commencent entre deux dates AAAAMMJJ."""
+    return _paginer(MEDIA_QUERY, {"type": type_media, "debut": debut, "fin": fin}, "media", max_pages)

@@ -1,0 +1,382 @@
+{
+ "genere_le": "2026-12-16T12:00:00+01:00",
+ "diffusions": [
+  {
+   "airingAt": 1797350400,
+   "episode": 10,
+   "media": {
+    "id": 1,
+    "siteUrl": "https://anilist.co/anime/1",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 999,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Test Alpha",
+     "english": "Serie Test Alpha (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/1.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": [
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/X",
+      "type": "STREAMING",
+      "language": "English"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/fr/series/X",
+      "type": "STREAMING",
+      "language": "French"
+     },
+     {
+      "site": "SitePirate",
+      "url": "https://pirate.example",
+      "type": "STREAMING",
+      "language": null
+     },
+     {
+      "site": "Official Site",
+      "url": "https://officiel.example",
+      "type": "INFO",
+      "language": null
+     }
+    ]
+   }
+  },
+  {
+   "airingAt": 1797431400,
+   "episode": 11,
+   "media": {
+    "id": 2,
+    "siteUrl": "https://anilist.co/anime/2",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 998,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Test <b>Beta</b>",
+     "english": "Serie Test <b>Beta</b> (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/2.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": [
+     {
+      "site": "Netflix",
+      "url": "javascript:alert(1)",
+      "type": "STREAMING",
+      "language": null
+     }
+    ]
+   }
+  },
+  {
+   "airingAt": 1797433200,
+   "episode": 3,
+   "media": {
+    "id": 3,
+    "siteUrl": "https://anilist.co/anime/3",
+    "isAdult": true,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 997,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Adulte",
+     "english": "Serie Adulte (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/3.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": []
+   }
+  },
+  {
+   "airingAt": 1797526800,
+   "episode": 5,
+   "media": {
+    "id": 4,
+    "siteUrl": "https://anilist.co/anime/4",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "CN",
+    "popularity": 996,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Test Gamma",
+     "english": "Serie Test Gamma (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/4.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": []
+   }
+  },
+  {
+   "airingAt": 1797526800,
+   "episode": 5,
+   "media": {
+    "id": 5,
+    "siteUrl": "https://anilist.co/anime/5",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "US",
+    "popularity": 995,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Hors Pays",
+     "english": "Serie Hors Pays (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/5.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": []
+   }
+  },
+  {
+   "airingAt": 1797753600,
+   "episode": 1,
+   "media": {
+    "id": 6,
+    "siteUrl": "https://anilist.co/anime/6",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 994,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "title": {
+     "romaji": "Serie Test Delta",
+     "english": "Serie Test Delta (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/6.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": [
+     {
+      "site": "Netflix",
+      "url": "https://www.netflix.com/title/1",
+      "type": "STREAMING",
+      "language": null
+     }
+    ]
+   }
+  }
+ ],
+ "anime_a_venir": [
+  {
+   "id": 10,
+   "siteUrl": "https://anilist.co/anime/10",
+   "isAdult": false,
+   "format": "TV",
+   "countryOfOrigin": "JP",
+   "popularity": 990,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2027,
+    "month": 1,
+    "day": 8
+   },
+   "title": {
+    "romaji": "Nouvel Anime Janvier",
+    "english": "Nouvel Anime Janvier (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/10.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 11,
+   "siteUrl": "https://anilist.co/anime/11",
+   "isAdult": false,
+   "format": "TV",
+   "countryOfOrigin": "JP",
+   "popularity": 989,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2027,
+    "month": 2,
+    "day": null
+   },
+   "title": {
+    "romaji": "Nouvel Anime Sans Jour",
+    "english": "Nouvel Anime Sans Jour (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/11.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  }
+ ],
+ "manga": [
+  {
+   "id": 20,
+   "siteUrl": "https://anilist.co/anime/20",
+   "isAdult": false,
+   "format": "MANGA",
+   "countryOfOrigin": "JP",
+   "popularity": 980,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 12,
+    "day": 2
+   },
+   "title": {
+    "romaji": "Manga Test Un",
+    "english": "Manga Test Un (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/20.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 21,
+   "siteUrl": "https://anilist.co/anime/21",
+   "isAdult": false,
+   "format": "MANGA",
+   "countryOfOrigin": "KR",
+   "popularity": 979,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 12,
+    "day": 20
+   },
+   "title": {
+    "romaji": "Manhwa Test",
+    "english": "Manhwa Test (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/21.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  }
+ ]
+}

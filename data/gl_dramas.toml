@@ -1,0 +1,38 @@
+# Section GL thaï / dramas, remplie à la main (~15 min par semaine).
+#
+# Pour ajouter une série : copier un bloc [[serie]] ci-dessous, enlever les #
+# au début des lignes, remplir, enregistrer. Le site se met à jour à la
+# prochaine génération (chaque nuit, ou tout de suite via « Run workflow »).
+#
+# Champs :
+#   titre          (obligatoire) titre affiché
+#   titre_original (facultatif)
+#   pays           ex. "Thaïlande", "Corée du Sud", "Japon", "Taïwan"
+#   genre          ex. "GL", "BL", "Drama", "Romance"
+#   debut          date du 1er épisode, format AAAA-MM-JJ (sans guillemets)
+#   fin            facultatif, date du dernier épisode
+#   jour           jour de diffusion, ex. "samedi"
+#   heure          heure de Paris, ex. "15:00"
+#   episodes       nombre d'épisodes prévus
+#   resume         une ou deux phrases
+#   image          facultatif : adresse d'une affiche officielle
+#   plateformes    liste de clés de config/site.toml (ex. ["gagaoolala", "youtube"])
+#                  Une clé inconnue fait échouer la génération : impossible
+#                  d'ajouter un site pirate par erreur.
+#   liens          facultatif : lien direct vers la série, par plateforme
+#                  ex. { youtube = "https://www.youtube.com/@ChaineOfficielle" }
+#
+# Exemple (fictif, à recopier) :
+#
+# [[serie]]
+# titre = "Titre de la série"
+# titre_original = "ชื่อเรื่อง"
+# pays = "Thaïlande"
+# genre = "GL"
+# debut = 2027-01-09
+# jour = "samedi"
+# heure = "15:00"
+# episodes = 12
+# resume = "Deux étudiantes rivales doivent préparer ensemble le festival de leur université."
+# plateformes = ["youtube"]
+# liens = { youtube = "https://www.youtube.com/@ChaineOfficielle" }

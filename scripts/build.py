@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""Génère le site statique (dossier dist/) à partir d'AniList et des fichiers
+de config/ et data/.
+
+Utilisation :
+    python scripts/build.py                     # interroge AniList puis génère
+    python scripts/build.py --donnees f.json    # génère depuis une sauvegarde
+    python scripts/build.py --sauver f.json     # garde aussi une copie des données
+
+Python 3.11 ou plus, bibliothèque standard uniquement.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import json
+import shutil
+import sys
+import tomllib
+import urllib.parse
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import anilist  # noqa: E402
+
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+        "août", "septembre", "octobre", "novembre", "décembre"]
+FORMATS = {
+    "TV": "Série TV", "TV_SHORT": "Format court", "MOVIE": "Film", "SPECIAL": "Spécial",
+    "OVA": "OAV", "ONA": "ONA (web)", "MUSIC": "Clip", "MANGA": "Manga",
+    "NOVEL": "Light novel", "ONE_SHOT": "One-shot",
+}
+GENRES = {
+    "Action": "Action", "Adventure": "Aventure", "Comedy": "Comédie", "Drama": "Drame",
+    "Ecchi": "Ecchi", "Fantasy": "Fantasy", "Horror": "Horreur", "Mahou Shoujo": "Magical girl",
+    "Mecha": "Mecha", "Music": "Musique", "Mystery": "Mystère", "Psychological": "Psychologique",
+    "Romance": "Romance", "Sci-Fi": "Science-fiction", "Slice of Life": "Tranche de vie",
+    "Sports": "Sport", "Supernatural": "Surnaturel", "Thriller": "Thriller",
+}
+PAYS = {"JP": "Japon", "CN": "Chine", "KR": "Corée du Sud", "TW": "Taïwan"}
+
+e = html.escape
+
+
+# --------------------------------------------------------------------------
+# Outils
+# --------------------------------------------------------------------------
+def url_sure(url: str | None) -> str | None:
+    """N'accepte que des liens http(s)."""
+    if not url:
+        return None
+    return url if urllib.parse.urlparse(url).scheme in ("http", "https") else None
+
+
+def date_fr(d: dt.date, avec_jour: bool = True) -> str:
+    txt = f"{d.day} {MOIS[d.month - 1]} {d.year}"
+    return f"{JOURS[d.weekday()]} {txt}" if avec_jour else txt
+
+
+def date_floue(sd: dict | None) -> tuple[dt.date | None, str]:
+    """Convertit une date AniList {year, month, day} (parfois incomplète)."""
+    if not sd or not sd.get("year"):
+        return None, "date inconnue"
+    y, m, j = sd["year"], sd.get("month"), sd.get("day")
+    if m and j:
+        d = dt.date(y, m, j)
+        return d, date_fr(d, avec_jour=False)
+    if m:
+        return dt.date(y, m, 1), f"{MOIS[m - 1]} {y}"
+    return dt.date(y, 1, 1), str(y)
+
+
+def titre(media: dict) -> tuple[str, str | None]:
+    t = media.get("title") or {}
+    principal = t.get("romaji") or t.get("english") or t.get("native") or "Sans titre"
+    second = t.get("english") if t.get("english") and t.get("english") != principal else None
+    return principal, second
+
+
+# --------------------------------------------------------------------------
+# Plateformes légales
+# --------------------------------------------------------------------------
+class Plateformes:
+    def __init__(self, config: dict):
+        self.par_cle = config
+        self.par_nom_anilist = {}
+        for cle, p in config.items():
+            if not url_sure(p.get("accueil")):
+                raise ValueError(f"Plateforme {cle} : adresse d'accueil invalide")
+            for nom in p.get("anilist", []):
+                self.par_nom_anilist[nom.lower()] = cle
+
+    def lien_fiche(self, cle: str, url: str) -> tuple[str, bool]:
+        """Renvoie (lien, est_affilié) pour une fiche précise."""
+        modele = self.par_cle[cle].get("modele")
+        if modele:
+            return modele.replace("{url}", urllib.parse.quote(url, safe="")), True
+        return url, False
+
+    def lien_accueil(self, cle: str) -> tuple[str, bool]:
+        p = self.par_cle[cle]
+        if p.get("affiliation"):
+            return p["affiliation"], True
+        return p["accueil"], False
+
+    def depuis_anilist(self, media: dict) -> list[tuple[str, str]]:
+        """Liens de streaming officiels d'une fiche, filtrés par la liste blanche.
+        Un seul lien par plateforme, en privilégiant la version française."""
+        choisis: dict[str, tuple[int, str]] = {}
+        for lien in media.get("externalLinks") or []:
+            if lien.get("type") != "STREAMING":
+                continue
+            cle = self.par_nom_anilist.get((lien.get("site") or "").lower())
+            url = url_sure(lien.get("url"))
+            if not cle or not url:
+                continue
+            langue = (lien.get("language") or "").lower()
+            score = 2 if langue == "french" else 1 if not langue else 0
+            if cle not in choisis or score > choisis[cle][0]:
+                choisis[cle] = (score, url)
+        return [(cle, url) for cle, (_, url) in choisis.items()]
+
+    def html_liens(self, liens: list[tuple[str, str | None]]) -> str:
+        if not liens:
+            return ""
+        morceaux = []
+        for cle, url in liens:
+            href, affilie = self.lien_fiche(cle, url) if url else self.lien_accueil(cle)
+            rel = "sponsored noopener" if affilie else "noopener"
+            morceaux.append(
+                f'<a class="plateforme" href="{e(href)}" rel="{rel}" target="_blank">'
+                f'{e(self.par_cle[cle]["nom"])}</a>'
+            )
+        return '<div class="plateformes">' + "".join(morceaux) + "</div>"
+
+
+# --------------------------------------------------------------------------
+# Gabarit commun
+# --------------------------------------------------------------------------
+NAV = [
+    ("index.html", "Anime de la semaine"),
+    ("a-venir.html", "Prochains animes"),
+    ("manga.html", "Nouveaux mangas"),
+]
+NAV_GL = ("gl-dramas.html", "GL thaï & dramas")
+
+
+def avec_gl(cfg: dict) -> bool:
+    return bool(cfg.get("sections", {}).get("gl_dramas"))
+
+
+def bloc_pub(cfg: dict, emplacement: str) -> str:
+    pub = cfg["pub"]
+    slot = pub.get("emplacements", {}).get(emplacement)
+    if not (pub.get("actif") and pub.get("adsense_client") and slot):
+        return ""
+    return (
+        f'<aside class="pub" aria-label="Publicité"><span class="pub-label">Publicité</span>'
+        f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(pub["adsense_client"])}" '
+        f'data-ad-slot="{e(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
+        f"<script>(adsbygoogle=window.adsbygoogle||[]).push({{}});</script></aside>"
+    )
+
+
+def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj: dt.datetime,
+         titre_seo: str | None = None) -> str:
+    site = cfg["site"]
+    titre_onglet = f'{titre_seo or titre_page} · {site["nom"]}'
+    pub = cfg["pub"]
+    script_pub = ""
+    if pub.get("actif") and pub.get("adsense_client"):
+        script_pub = (
+            '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+            f'?client={e(pub["adsense_client"])}" crossorigin="anonymous"></script>'
+        )
+    nav = "".join(
+        f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
+        for f, t in NAV + ([NAV_GL] if avec_gl(cfg) else [])
+    )
+    url = f'{site["url_base"]}/{"" if fichier == "index.html" else fichier}'
+    return f"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titre_onglet)}</title>
+<meta name="description" content="{e(intro)}">
+<link rel="canonical" href="{e(url)}">
+<meta property="og:title" content="{e(titre_onglet)}">
+<meta property="og:site_name" content="{e(site["nom"])}">
+<meta property="og:description" content="{e(intro)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<link rel="stylesheet" href="style.css">
+{script_pub}
+</head>
+<body>
+<header class="entete">
+  <a class="logo" href="index.html">{e(site["nom"])}</a>
+  <nav>{nav}</nav>
+</header>
+<main>
+  <h1>{e(titre_page)}</h1>
+  <p class="intro">{e(intro)}</p>
+  {bloc_pub(cfg, "haut")}
+  {contenu}
+  {bloc_pub(cfg, "bas")}
+</main>
+<footer>
+  <p>Mis à jour le {e(date_fr(maj.date()))} à {maj:%H:%M} (heure de Paris).
+  Données anime et manga : <a href="https://anilist.co" rel="noopener">AniList</a>
+  (site non officiel, sans lien avec AniList). Horaires de diffusion japonais convertis
+  à l'heure de Paris ; la mise en ligne en France peut différer selon la plateforme.</p>
+  <p>Nous ne renvoyons que vers des plateformes légales. Certains liens sont affiliés :
+  nous pouvons toucher une commission, sans surcoût pour vous.</p>
+  <p><a href="mentions-legales.html">Mentions légales</a> ·
+  <a href="confidentialite.html">Confidentialité et cookies</a></p>
+</footer>
+</body>
+</html>
+"""
+
+
+def carte(plats: Plateformes, media: dict, details: list[str], liens: list | None = None) -> str:
+    principal, second = titre(media)
+    img = url_sure((media.get("coverImage") or {}).get("large"))
+    couleur = (media.get("coverImage") or {}).get("color") or "#334"
+    image = (
+        f'<img src="{e(img)}" alt="" loading="lazy" width="90" height="128">' if img
+        else f'<div class="sans-image" style="background:{e(couleur)}"></div>'
+    )
+    genres = [GENRES.get(g, g) for g in (media.get("genres") or [])[:3]]
+    if liens is None:
+        liens = plats.depuis_anilist(media)
+    fiche = url_sure(media.get("siteUrl"))
+    return f"""<article class="carte">
+  {image}
+  <div class="infos">
+    <h3>{e(principal)}</h3>
+    {f'<p class="second">{e(second)}</p>' if second else ""}
+    <p class="details">{" · ".join(e(d) for d in details if d)}</p>
+    {f'<p class="genres">{e(", ".join(genres))}</p>' if genres else ""}
+    {plats.html_liens(liens)}
+    {f'<a class="fiche" href="{e(fiche)}" rel="noopener" target="_blank">Fiche AniList</a>' if fiche else ""}
+  </div>
+</article>"""
+
+
+def encadre_plateformes(plats: Plateformes, cles: list[str]) -> str:
+    liens = plats.html_liens([(c, None) for c in cles])
+    return f'<section class="ou-regarder"><h2>Où regarder légalement ?</h2>{liens}</section>'
+
+
+# --------------------------------------------------------------------------
+# Pages
+# --------------------------------------------------------------------------
+def garder(media: dict, cfg: dict) -> bool:
+    if not media or media.get("isAdult"):
+        return False
+    pays = cfg["anilist"].get("pays")
+    return not pays or media.get("countryOfOrigin") in pays
+
+
+def page_semaine(cfg, plats, donnees, tz, maj) -> str:
+    par_jour: dict[dt.date, list] = {}
+    for d in donnees["diffusions"]:
+        if not garder(d.get("media"), cfg):
+            continue
+        quand = dt.datetime.fromtimestamp(d["airingAt"], tz)
+        par_jour.setdefault(quand.date(), []).append((quand, d))
+
+    aujourd_hui = maj.date()
+    sommaire, sections = [], []
+    for i, jour in enumerate(sorted(par_jour)):
+        ident = f"j{jour:%Y%m%d}"
+        nom = "Aujourd'hui" if jour == aujourd_hui else "Hier" if jour == aujourd_hui - dt.timedelta(1) \
+            else "Demain" if jour == aujourd_hui + dt.timedelta(1) else JOURS[jour.weekday()].capitalize()
+        sommaire.append(f'<a href="#{ident}">{e(nom)} {jour.day}</a>')
+        cartes = []
+        for quand, d in sorted(par_jour[jour], key=lambda x: (x[0], -(x[1]["media"].get("popularity") or 0))):
+            m = d["media"]
+            ep = f'Épisode {d["episode"]}' + (f' / {m["episodes"]}' if m.get("episodes") else "")
+            cartes.append(carte(plats, m, [f"{quand:%H:%M}", ep, FORMATS.get(m.get("format"), "")]))
+        sections.append(
+            f'<section class="jour" id="{ident}"><h2>{e(nom)} <small>{e(date_fr(jour))}</small></h2>'
+            f'<div class="grille">{"".join(cartes)}</div></section>'
+        )
+        if i == 1:
+            sections.append(bloc_pub(cfg, "milieu"))
+    if not sections:
+        sections = ['<p class="vide">Aucune diffusion trouvée pour cette période.</p>']
+    contenu = (
+        f'<nav class="jours">{"".join(sommaire)}</nav>'
+        + "".join(sections)
+        + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])
+    )
+    return page(cfg, "index.html", "Calendrier anime de la semaine",
+                "Tous les nouveaux épisodes d'anime jour par jour, à l'heure française, "
+                "avec les plateformes légales où les regarder.", contenu, maj,
+                titre_seo="Calendrier anime : sorties et horaires de la semaine")
+
+
+def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, encadre, titre_seo=None) -> str:
+    items = []
+    for m in medias:
+        if not garder(m, cfg):
+            continue
+        quand, txt = date_floue(m.get("startDate"))
+        items.append((quand or dt.date.max, txt, m))
+    items.sort(key=lambda x: (x[0], -(x[2].get("popularity") or 0)))
+
+    par_mois: dict[str, list] = {}
+    for quand, txt, m in items:
+        cle = f"{MOIS[quand.month - 1].capitalize()} {quand.year}" if quand != dt.date.max else "Date à confirmer"
+        details = [f"Début : {txt}", FORMATS.get(m.get("format"), ""), PAYS.get(m.get("countryOfOrigin"), "")]
+        if type_media == "MANGA":
+            details.append("En cours" if m.get("status") == "RELEASING" else "")
+        par_mois.setdefault(cle, []).append(carte(plats, m, details))
+    sections = [
+        f'<section><h2>{e(mois)}</h2><div class="grille">{"".join(c)}</div></section>'
+        for mois, c in par_mois.items()
+    ] or ['<p class="vide">Rien de prévu pour le moment.</p>']
+    milieu = len(sections) // 2
+    sections.insert(milieu, bloc_pub(cfg, "milieu"))
+    return page(cfg, fichier, titre_page, intro, "".join(sections) + encadre, maj, titre_seo)
+
+
+def charger_gl(chemin: Path, plats: Plateformes) -> list[dict]:
+    with chemin.open("rb") as f:
+        series = tomllib.load(f).get("serie", [])
+    for s in series:
+        if not s.get("titre"):
+            raise ValueError(f"{chemin.name} : une série n'a pas de titre")
+        for cle in s.get("plateformes", []):
+            if cle not in plats.par_cle:
+                raise ValueError(
+                    f"{chemin.name} : « {s['titre']} » cite la plateforme « {cle} », absente de la "
+                    "liste blanche de config/site.toml. Ajoutez-la là-bas si elle est légale."
+                )
+        for cle, url in (s.get("liens") or {}).items():
+            if cle not in s.get("plateformes", []) or not url_sure(url):
+                raise ValueError(f"{chemin.name} : « {s['titre']} », lien « {cle} » invalide")
+        for champ in ("debut", "fin"):
+            if champ in s and not isinstance(s[champ], dt.date):
+                raise ValueError(f"{chemin.name} : « {s['titre']} », {champ} doit s'écrire AAAA-MM-JJ")
+    return series
+
+
+def page_gl(cfg, plats, series, maj) -> str:
+    aujourd_hui = maj.date()
+    en_cours, a_venir, finies = [], [], []
+    for s in series:
+        debut, fin = s.get("debut"), s.get("fin")
+        if fin and fin < aujourd_hui - dt.timedelta(days=14):
+            finies.append(s)
+        elif debut and debut > aujourd_hui:
+            a_venir.append(s)
+        else:
+            en_cours.append(s)
+
+    def bloc(s):
+        img = url_sure(s.get("image"))
+        details = [s.get("pays", ""), s.get("genre", "")]
+        if s.get("jour"):
+            details.append(f'chaque {s["jour"]}' + (f' à {s["heure"]}' if s.get("heure") else ""))
+        if s.get("episodes"):
+            details.append(f'{s["episodes"]} épisodes')
+        if s.get("debut"):
+            details.append(f'début le {date_fr(s["debut"], avec_jour=False)}')
+        liens = [(c, (s.get("liens") or {}).get(c)) for c in s.get("plateformes", [])]
+        return f"""<article class="carte">
+  {f'<img src="{e(img)}" alt="" loading="lazy" width="90" height="128">' if img else '<div class="sans-image"></div>'}
+  <div class="infos">
+    <h3>{e(s["titre"])}</h3>
+    {f'<p class="second">{e(s["titre_original"])}</p>' if s.get("titre_original") else ""}
+    <p class="details">{" · ".join(e(d) for d in details if d)}</p>
+    {f'<p class="resume">{e(s["resume"])}</p>' if s.get("resume") else ""}
+    {plats.html_liens(liens)}
+  </div>
+</article>"""
+
+    sections = []
+    for nom, liste in (("En cours de diffusion", en_cours), ("Bientôt", a_venir)):
+        if liste:
+            liste.sort(key=lambda s: s.get("debut") or dt.date.max)
+            sections.append(f'<section><h2>{nom}</h2><div class="grille">{"".join(map(bloc, liste))}</div></section>')
+    if not sections:
+        sections.append('<p class="vide">Section en préparation : les premières séries arrivent bientôt.</p>')
+    return page(cfg, "gl-dramas.html", "GL thaï & dramas asiatiques",
+                "Les séries GL thaïlandaises et les dramas asiatiques à suivre, avec leurs jours "
+                "de diffusion et les plateformes légales.",
+                "".join(sections) + encadre_plateformes(plats, ["gagaoolala", "viki", "iqiyi", "wetv", "youtube"]),
+                maj)
+
+
+def page_texte(cfg, fichier, titre_page, corps, maj) -> str:
+    return page(cfg, fichier, titre_page, "", f'<div class="texte">{corps}</div>', maj)
+
+
+def mentions(cfg, maj) -> str:
+    contact = cfg["site"].get("contact") or "[adresse de contact à compléter]"
+    editeur = cfg["site"].get("editeur") or "[nom ou pseudonyme à compléter]"
+    return page_texte(cfg, "mentions-legales.html", "Mentions légales", f"""
+<p><strong>Éditeur :</strong> {e(editeur)}. Contact : {e(contact)}.</p>
+<p><strong>Hébergeur :</strong> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street,
+San Francisco, CA 94107, États-Unis.</p>
+<p><strong>Données :</strong> les informations sur les animes et mangas proviennent de l'API
+publique d'AniList. Ce site n'est ni affilié ni approuvé par AniList. Les titres, images et
+marques appartiennent à leurs ayants droit.</p>
+<p><strong>Liens :</strong> le site ne renvoie qu'à des plateformes de diffusion et de vente
+légales. Certains liens sont des liens d'affiliation.</p>""", maj)
+
+
+def confidentialite(cfg, maj) -> str:
+    return page_texte(cfg, "confidentialite.html", "Confidentialité et cookies", """
+<p>Ce site ne crée pas de compte et ne collecte aucune donnée personnelle de lui-même.</p>
+<p>Si de la publicité est affichée, notre régie publicitaire (par exemple Google AdSense)
+peut déposer des cookies pour mesurer l'audience et personnaliser les annonces. Ces cookies
+ne sont déposés qu'avec votre accord, recueilli via le bandeau de consentement.
+Vous pouvez retirer votre accord à tout moment depuis ce bandeau.</p>
+<p>Les liens d'affiliation peuvent permettre à la plateforme de destination de savoir que
+vous venez de ce site.</p>
+<p>Les images des affiches sont chargées depuis les serveurs d'AniList.</p>""", maj)
+
+
+# --------------------------------------------------------------------------
+# Programme principal
+# --------------------------------------------------------------------------
+def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
+    a = cfg["anilist"]
+    debut = maintenant.replace(hour=0, minute=0, second=0, microsecond=0) - dt.timedelta(days=a["jours_passes"])
+    fin = debut + dt.timedelta(days=a["jours_passes"] + a["jours_futurs"] + 1)
+    aaaammjj = lambda d: int(d.strftime("%Y%m%d"))  # noqa: E731
+    jour = maintenant.date()
+    print("AniList : diffusions de la semaine…")
+    diff = anilist.diffusions(int(debut.timestamp()), int(fin.timestamp()))
+    print(f"  {len(diff)} épisodes")
+    print("AniList : prochains animes…")
+    av = anilist.nouveautes("ANIME", aaaammjj(jour), aaaammjj(jour + dt.timedelta(days=a["anime_a_venir_jours"])))
+    print(f"  {len(av)} séries")
+    print("AniList : nouveaux mangas…")
+    ma = anilist.nouveautes("MANGA", aaaammjj(jour - dt.timedelta(days=a["manga_jours_passes"])),
+                            aaaammjj(jour + dt.timedelta(days=a["manga_jours_futurs"])))
+    print(f"  {len(ma)} séries")
+    return {"genere_le": maintenant.isoformat(), "diffusions": diff, "anime_a_venir": av, "manga": ma}
+
+
+def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, sortie: Path, maj: dt.datetime):
+    if sortie.exists():
+        shutil.rmtree(sortie)
+    sortie.mkdir(parents=True)
+    tz = ZoneInfo(cfg["site"]["fuseau"])
+    pages = {
+        "index.html": page_semaine(cfg, plats, donnees, tz, maj),
+        "a-venir.html": page_liste(
+            cfg, plats, donnees["anime_a_venir"], "a-venir.html", "Prochains animes",
+            "Les nouvelles séries et saisons d'anime annoncées pour les trois prochains mois.",
+            "ANIME", maj, encadre_plateformes(plats, ["crunchyroll", "adn", "netflix"]),
+            titre_seo="Prochains animes : calendrier des nouvelles séries"),
+        "manga.html": page_liste(
+            cfg, plats, donnees["manga"], "manga.html", "Nouveaux mangas",
+            "Les nouvelles séries de manga qui démarrent au Japon ce mois-ci et le mois prochain.",
+            "MANGA", maj, "", titre_seo="Calendrier manga : les nouvelles séries du mois"),
+        "mentions-legales.html": mentions(cfg, maj),
+        "confidentialite.html": confidentialite(cfg, maj),
+    }
+    if avec_gl(cfg):
+        pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
+    for nom, contenu in pages.items():
+        (sortie / nom).write_text(contenu, encoding="utf-8")
+    shutil.copy(RACINE / "static" / "style.css", sortie / "style.css")
+
+    base = cfg["site"]["url_base"]
+    urls = "".join(
+        f"<url><loc>{e(base)}/{'' if n == 'index.html' else n}</loc><lastmod>{maj:%Y-%m-%d}</lastmod></url>"
+        for n in pages
+    )
+    (sortie / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
+    (sortie / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
+    (sortie / ".nojekyll").write_text("")
+    print(f"Site généré dans {sortie} ({len(pages)} pages)")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--donnees", type=Path, help="générer depuis un fichier JSON sauvegardé")
+    p.add_argument("--sauver", type=Path, help="enregistrer les données AniList récupérées")
+    p.add_argument("--sortie", type=Path, default=RACINE / "dist")
+    p.add_argument("--maintenant", help="date/heure à simuler (ISO), pour les tests")
+    args = p.parse_args(argv)
+
+    with (RACINE / "config" / "site.toml").open("rb") as f:
+        cfg = tomllib.load(f)
+    tz = ZoneInfo(cfg["site"]["fuseau"])
+    maj = dt.datetime.fromisoformat(args.maintenant).astimezone(tz) if args.maintenant else dt.datetime.now(tz)
+    plats = Plateformes(cfg["plateformes"])
+    series_gl = charger_gl(RACINE / "data" / "gl_dramas.toml", plats)
+
+    if args.donnees:
+        donnees = json.loads(args.donnees.read_text(encoding="utf-8"))
+    else:
+        donnees = recuperer(cfg, maj)
+    if args.sauver:
+        args.sauver.write_text(json.dumps(donnees, ensure_ascii=False), encoding="utf-8")
+
+    construire(cfg, donnees, series_gl, plats, args.sortie, maj)
+
+
+if __name__ == "__main__":
+    main()

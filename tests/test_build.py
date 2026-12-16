@@ -1,0 +1,107 @@
+"""Tests hors ligne : génèrent le site depuis des données AniList d'exemple."""
+import datetime as dt
+import shutil
+import sys
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "scripts"))
+import build  # noqa: E402
+
+
+class TestSite(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dossier = Path(tempfile.mkdtemp())
+        build.main(["--donnees", str(RACINE / "tests/fixtures/anilist.json"),
+                    "--sortie", str(cls.dossier), "--maintenant", "2026-12-16T12:00:00+01:00"])
+        cls.semaine = (cls.dossier / "index.html").read_text(encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.dossier)
+
+    def test_pages_generees(self):
+        self.assertFalse((self.dossier / "gl-dramas.html").exists())
+        self.assertNotIn("gl-dramas.html", self.semaine)
+        for nom in ["index.html", "a-venir.html", "manga.html",
+                    "mentions-legales.html", "confidentialite.html", "style.css",
+                    "sitemap.xml", "robots.txt"]:
+            self.assertTrue((self.dossier / nom).exists(), nom)
+
+    def test_jours_et_heures_de_paris(self):
+        self.assertIn("Aujourd&#x27;hui", self.semaine)
+        self.assertIn("Hier", self.semaine)
+        self.assertIn("mercredi 16 décembre 2026", self.semaine)
+        self.assertIn("15:30", self.semaine)
+
+    def test_filtres(self):
+        self.assertNotIn("Serie Adulte", self.semaine)
+        self.assertNotIn("Serie Hors Pays", self.semaine)
+        self.assertIn("Serie Test Gamma", self.semaine)
+
+    def test_pas_de_lien_pirate_ni_javascript(self):
+        self.assertNotIn("pirate.example", self.semaine)
+        self.assertNotIn("javascript:", self.semaine)
+        self.assertNotIn("officiel.example", self.semaine)  # lien INFO, pas streaming
+
+    def test_lien_francais_prefere(self):
+        self.assertIn("crunchyroll.com/fr/series/X", self.semaine)
+        self.assertNotIn('crunchyroll.com/series/X"', self.semaine)
+
+    def test_echappement_html(self):
+        self.assertIn("&lt;b&gt;Beta&lt;/b&gt;", self.semaine)
+
+    def test_pas_de_pub_quand_inactive(self):
+        self.assertNotIn("adsbygoogle", self.semaine)
+
+    def test_gl_vide(self):
+        cfg = tomllib.load((RACINE / "config/site.toml").open("rb"))
+        plats = build.Plateformes(cfg["plateformes"])
+        gl = build.page_gl(cfg, plats, [], dt.datetime(2026, 12, 16, 12))
+        self.assertIn("Section en préparation", gl)
+
+    def test_dates_incompletes(self):
+        av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
+        self.assertIn("février 2027", av)
+
+
+class TestGl(unittest.TestCase):
+    def setUp(self):
+        with (RACINE / "config/site.toml").open("rb") as f:
+            self.plats = build.Plateformes(tomllib.load(f)["plateformes"])
+
+    def _ecrire(self, texte):
+        f = Path(tempfile.mkstemp(suffix=".toml")[1])
+        f.write_text(texte, encoding="utf-8")
+        self.addCleanup(f.unlink)
+        return f
+
+    def test_plateforme_inconnue_refusee(self):
+        f = self._ecrire('[[serie]]\ntitre = "X"\nplateformes = ["sitepirate"]\n')
+        with self.assertRaisesRegex(ValueError, "liste blanche"):
+            build.charger_gl(f, self.plats)
+
+    def test_serie_valide(self):
+        f = self._ecrire('[[serie]]\ntitre = "Série GL"\npays = "Thaïlande"\ngenre = "GL"\n'
+                         'debut = 2027-01-09\njour = "samedi"\nheure = "15:00"\n'
+                         'plateformes = ["youtube"]\nliens = { youtube = "https://www.youtube.com/@x" }\n')
+        series = build.charger_gl(f, self.plats)
+        cfg = tomllib.load((RACINE / "config/site.toml").open("rb"))
+        html = build.page_gl(cfg, self.plats, series, dt.datetime(2026, 12, 16, 12))
+        self.assertIn("Bientôt", html)
+        self.assertIn("chaque samedi à 15:00", html)
+        self.assertIn("https://www.youtube.com/@x", html)
+
+    def test_pub_active(self):
+        cfg = tomllib.load((RACINE / "config/site.toml").open("rb"))
+        cfg["pub"] = {"actif": True, "adsense_client": "ca-pub-1", "emplacements": {"haut": "123"}}
+        self.assertIn('data-ad-slot="123"', build.bloc_pub(cfg, "haut"))
+        self.assertEqual("", build.bloc_pub(cfg, "bas"))
+
+
+if __name__ == "__main__":
+    unittest.main()
