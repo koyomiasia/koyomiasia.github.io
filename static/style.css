@@ -56,3 +56,5 @@ h2 small { font-weight: 400; color: var(--doux); font-size: .9rem; }
 .texte { max-width: 70ch; }
 footer { max-width: 1100px; margin: 3rem auto 0; padding: 1rem; font-size: .82rem; color: var(--doux);
          border-top: 1px solid var(--bord); }
+.avertissement { margin: .5rem 0 1rem; padding: .7rem 1rem; border-left: 4px solid var(--accent);
+                 background: var(--accent-clair); border-radius: 8px; font-size: .92rem; }

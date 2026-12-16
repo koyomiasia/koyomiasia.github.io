@@ -304,8 +304,16 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
             sections.append(bloc_pub(cfg, "milieu"))
     if not sections:
         sections = ['<p class="vide">Aucune diffusion trouvée pour cette période.</p>']
+    avertissement = (
+        '<p class="avertissement"><strong>À savoir :</strong> les horaires sont ceux de la '
+        "diffusion au Japon, convertis à l'heure de Paris. La <strong>VOSTFR</strong> arrive "
+        "souvent le jour même ou quelques heures plus tard sur les plateformes françaises "
+        "(Crunchyroll, ADN…). La <strong>VF</strong> sort en général plusieurs semaines après, "
+        "et pas pour toutes les séries.</p>"
+    )
     contenu = (
-        f'<nav class="jours">{"".join(sommaire)}</nav>'
+        avertissement
+        + f'<nav class="jours">{"".join(sommaire)}</nav>'
         + "".join(sections)
         + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])
     )
