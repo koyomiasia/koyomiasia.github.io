@@ -231,6 +231,16 @@ def avec_gl(cfg: dict) -> bool:
     return bool(cfg.get("sections", {}).get("gl_dramas"))
 
 
+def version_fichiers() -> str:
+    """Empreinte du CSS et du JS : change dès qu'ils changent, pour que les
+    navigateurs (surtout sur téléphone) ne gardent pas une ancienne version."""
+    import hashlib
+    h = hashlib.sha1()
+    for nom in ("style.css", "vus.js"):
+        h.update((RACINE / "static" / nom).read_bytes())
+    return h.hexdigest()[:8]
+
+
 def bloc_pub(cfg: dict, emplacement: str) -> str:
     pub = cfg["pub"]
     slot = pub.get("emplacements", {}).get(emplacement)
@@ -279,7 +289,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:description" content="{e(intro)}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v={version_fichiers()}">
 {script_pub}
 </head>
 <body>
@@ -306,7 +316,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
   <a href="confidentialite.html">Confidentialité et cookies</a></p>
 </footer>
 {SCRIPT_FILTRES if 'class="filtres"' in contenu else ""}
-<script src="vus.js" defer></script>
+<script src="vus.js?v={version_fichiers()}" defer></script>
 </body>
 </html>
 """
