@@ -141,12 +141,12 @@ class Plateformes:
 # --------------------------------------------------------------------------
 # Gabarit commun
 # --------------------------------------------------------------------------
-NAV = [
-    ("index.html", "Anime de la semaine"),
-    ("a-venir.html", "Prochains animes"),
-    ("manga.html", "Nouveaux mangas"),
+# Catégories du menu principal, chacune avec ses sous-pages.
+CATEGORIES = [
+    ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes")]),
+    ("Manga", [("manga.html", "Nouvelles séries")]),
 ]
-NAV_GL = ("gl-dramas.html", "GL thaï & dramas")
+CATEGORIE_GL = ("GL thaï & dramas", [("gl-dramas.html", "En ce moment")])
 
 
 def avec_gl(cfg: dict) -> bool:
@@ -177,10 +177,16 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
             '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
             f'?client={e(pub["adsense_client"])}" crossorigin="anonymous"></script>'
         )
-    nav = "".join(
-        f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
-        for f, t in NAV + ([NAV_GL] if avec_gl(cfg) else [])
-    )
+    categories = CATEGORIES + ([CATEGORIE_GL] if avec_gl(cfg) else [])
+    nav, sous_nav = "", ""
+    for nom_cat, sous_pages in categories:
+        active = any(f == fichier for f, _ in sous_pages)
+        nav += (f'<a href="{sous_pages[0][0]}"{" aria-current=true" if active else ""}>'
+                f'{e(nom_cat)}</a>')
+        if active:
+            sous_nav = '<nav class="sous-nav" aria-label="' + e(nom_cat) + '">' + "".join(
+                f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
+                for f, t in sous_pages) + "</nav>"
     url = f'{site["url_base"]}/{"" if fichier == "index.html" else fichier}'
     return f"""<!DOCTYPE html>
 <html lang="fr">
@@ -201,8 +207,9 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <body>
 <header class="entete">
   <a class="logo" href="index.html">{e(site["nom"])}</a>
-  <nav>{nav}</nav>
+  <nav class="categories">{nav}</nav>
 </header>
+{sous_nav}
 <main>
   <h1>{e(titre_page)}</h1>
   <p class="intro">{e(intro)}</p>
@@ -302,7 +309,7 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
         + "".join(sections)
         + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])
     )
-    return page(cfg, "index.html", "Calendrier anime de la semaine",
+    return page(cfg, "index.html", "Anime : les sorties de la semaine",
                 "Tous les nouveaux épisodes d'anime jour par jour, à l'heure française, "
                 "avec les plateformes légales où les regarder.", contenu, maj,
                 titre_seo="Calendrier anime : sorties et horaires de la semaine")
@@ -313,6 +320,8 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
     for m in medias:
         if not garder(m, cfg):
             continue
+        if type_media == "MANGA" and m.get("format") == "NOVEL":
+            continue  # les light novels ne sont pas des mangas
         quand, txt = date_floue(m.get("startDate"))
         items.append((quand or dt.date.max, txt, m))
     items.sort(key=lambda x: (x[0], -(x[2].get("popularity") or 0)))
@@ -461,12 +470,12 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
     pages = {
         "index.html": page_semaine(cfg, plats, donnees, tz, maj),
         "a-venir.html": page_liste(
-            cfg, plats, donnees["anime_a_venir"], "a-venir.html", "Prochains animes",
+            cfg, plats, donnees["anime_a_venir"], "a-venir.html", "Anime : les prochaines séries",
             "Les nouvelles séries et saisons d'anime annoncées pour les trois prochains mois.",
             "ANIME", maj, encadre_plateformes(plats, ["crunchyroll", "adn", "netflix"]),
             titre_seo="Prochains animes : calendrier des nouvelles séries"),
         "manga.html": page_liste(
-            cfg, plats, donnees["manga"], "manga.html", "Nouveaux mangas",
+            cfg, plats, donnees["manga"], "manga.html", "Manga : les nouvelles séries",
             "Les nouvelles séries de manga qui démarrent au Japon ce mois-ci et le mois prochain.",
             "MANGA", maj, "", titre_seo="Calendrier manga : les nouvelles séries du mois"),
         "mentions-legales.html": mentions(cfg, maj),
