@@ -98,3 +98,7 @@ footer { max-width: 1100px; margin: 3rem auto 0; padding: 1rem; font-size: .82re
 .code-transfert { width: 100%; font: inherit; font-size: .8rem; padding: .5rem .7rem; border-radius: 10px;
   border: 1px solid var(--bord); background: var(--fond); color: var(--texte); word-break: break-all; }
 label.filtre { display: inline-flex; align-items: center; }
+
+.banniere { display: block; width: 100%; height: auto; max-height: 320px; object-fit: cover; object-position: center 45%;
+            border-radius: 16px; margin: .5rem 0 1rem; }
+@media (max-width: 600px) { .banniere { max-height: 150px; border-radius: 12px; } }

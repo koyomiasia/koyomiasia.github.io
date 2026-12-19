@@ -302,6 +302,8 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
                 f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
                 for f, t in sous_pages) + "</nav>"
     url = f'{site["url_base"]}/{"" if fichier == "index.html" else fichier}'
+    banniere = ('<img class="banniere" src="banniere.jpg" width="1120" height="500" alt="">\n  '
+                if fichier == "index.html" else "")
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -334,7 +336,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 </header>
 {sous_nav}
 <main>
-  <h1>{e(titre_page)}</h1>
+  {banniere}<h1>{e(titre_page)}</h1>
   <p class="intro">{e(intro)}</p>
   {bloc_pub(cfg, "haut")}
   {contenu}
