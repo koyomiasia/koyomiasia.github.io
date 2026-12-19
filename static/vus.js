@@ -30,6 +30,12 @@
   var CATEGORIES = [];
   try { CATEGORIES = JSON.parse(zone.dataset.categories || '[]'); } catch (e) {}
   var filtreActif = '';
+  var recherche = el0('input', { id: 'recherche', 'class': 'recherche', type: 'search',
+    placeholder: 'Rechercher dans ma watchlist…', 'aria-label': 'Rechercher dans ma watchlist', autocomplete: 'off' });
+  zone.parentNode.insertBefore(recherche, zone);
+  recherche.addEventListener('input', function () { afficher(); });
+  function sansAccents(x) { return (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function el0(tag, attrs) { var n = document.createElement(tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
   function el(tag, attrs, texte) {
     var n = document.createElement(tag);
     for (var k in attrs) n.setAttribute(k, attrs[k]);
@@ -133,6 +139,13 @@
       zone.appendChild(barre);
     }
     if (filtreActif) ids = ids.filter(function (id) { return (' ' + (l[id].cat || '') + ' ').indexOf(' ' + filtreActif + ' ') >= 0; });
+    var mots = sansAccents(recherche.value.trim());
+    var total = ids.length;
+    if (mots) ids = ids.filter(function (id) { return sansAccents(l[id].t).indexOf(mots) >= 0; });
+    if (!ids.length && total) {
+      zone.appendChild(el('p', { 'class': 'vide' }, 'Aucun titre ne correspond à la recherche.'));
+      return;
+    }
     if (!ids.length) {
       zone.appendChild(el('p', { 'class': 'vide' },
         'Votre watchlist est vide. Cliquez sur « + Watchlist » sur une carte, ou ajoutez un titre avec le formulaire ci-dessus.'));

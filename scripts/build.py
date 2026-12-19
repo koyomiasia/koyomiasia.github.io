@@ -81,7 +81,9 @@ def barre_filtres(cles_presentes: set[str]) -> str:
     puces = ['<button type="button" class="filtre" data-filtre="" aria-pressed="true">Tous</button>']
     puces += [f'<button type="button" class="filtre" data-filtre="{cle}" aria-pressed="false">{e(nom)}</button>'
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
-    return ('<p class="titre-filtres">Catégories</p>'
+    return ('<input id="recherche" class="recherche" type="search" placeholder="Rechercher un titre…" '
+            'aria-label="Rechercher un titre" autocomplete="off">'
+            '<p class="titre-filtres">Catégories</p>'
             '<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
             + '</div><p class="vide filtre-vide" hidden>Aucun résultat sur cette page.</p>')
 
@@ -491,9 +493,7 @@ def page_catalogue(cfg, plats, medias, maj) -> str:
     if not cartes:
         contenu = '<p class="vide">Catalogue indisponible pour le moment.</p>'
     else:
-        contenu = ('<input id="recherche" class="recherche" type="search" placeholder="Rechercher un titre…" '
-                   'aria-label="Rechercher un titre" autocomplete="off">'
-                   + barre_filtres({c for m in gardes for c in categories_de(m)})
+        contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
                    + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
                    + f'<div class="grille">{"".join(cartes[30:])}</div>')
     return page(cfg, "catalogue-anime.html", "Anime : le catalogue",
