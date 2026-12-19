@@ -103,6 +103,10 @@ class TestSite(unittest.TestCase):
         self.assertNotIn("Manhwa Deux", cat)
         self.assertIn('id="recherche"', cat)
 
+    def test_avis(self):
+        self.assertIn("Une idée pour améliorer le site ?", self.semaine)
+        self.assertIn('data-contact="KoyomiAsia@gmail.com"', self.semaine)
+
     def test_catalogue(self):
         cat = (self.dossier / "catalogue-anime.html").read_text(encoding="utf-8")
         self.assertIn('id="recherche"', cat)
