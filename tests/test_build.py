@@ -81,8 +81,8 @@ class TestSite(unittest.TestCase):
         self.assertIn('data-filtre="donghua"', self.semaine)    # série chinoise (Gamma)
         self.assertIn("isekai action", self.semaine)
         self.assertIn("aria-pressed", self.semaine)
-        manga = (self.dossier / "manga.html").read_text(encoding="utf-8")
-        self.assertNotIn('class="filtres"', manga)
+        for nom in ("manga.html", "manhwa.html"):
+            self.assertIn('class="filtres"', (self.dossier / nom).read_text(encoding="utf-8"), nom)
 
     def test_deja_vus(self):
         self.assertIn('class="vu" data-id="1"', self.semaine)

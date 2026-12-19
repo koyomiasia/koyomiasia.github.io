@@ -83,7 +83,7 @@ def barre_filtres(cles_presentes: set[str]) -> str:
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
     return ('<p class="titre-filtres">Catégories</p>'
             '<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
-            + '</div><p class="vide filtre-vide" hidden>Aucun anime de cette catégorie sur cette page.</p>')
+            + '</div><p class="vide filtre-vide" hidden>Rien dans cette catégorie sur cette page.</p>')
 
 
 SCRIPT_FILTRES = """<script>
@@ -456,7 +456,7 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
     ] or ['<p class="vide">Rien de prévu pour le moment.</p>']
     milieu = len(sections) // 2
     sections.insert(milieu, bloc_pub(cfg, "milieu"))
-    if type_media == "ANIME":
+    if items:
         sections.insert(0, barre_filtres({c for _, _, m in items for c in categories_de(m)}))
     return page(cfg, fichier, titre_page, intro, "".join(sections) + encadre, maj, titre_seo)
 
@@ -474,7 +474,9 @@ def page_populaires(cfg, plats, medias, maj) -> str:
         details = [f"n° {rang}", f"depuis {txt}" if txt != "date inconnue" else "",
                    f'{m["chapters"]} chapitres' if m.get("chapters") else ""]
         cartes.append(carte(plats, m, details, liens_fr(plats, m)))
-    contenu = (f'<div class="grille">{"".join(cartes[:24])}</div>' + bloc_pub(cfg, "milieu")
+    gardes = [m for m in medias if garder(m, cfg) and liens_fr(plats, m)]
+    filtres = barre_filtres({c for m in gardes for c in categories_de(m)}) if gardes else ""
+    contenu = filtres + (f'<div class="grille">{"".join(cartes[:24])}</div>' + bloc_pub(cfg, "milieu")
                + f'<div class="grille">{"".join(cartes[24:])}</div>') if cartes else \
         '<p class="vide">Liste indisponible pour le moment.</p>'
     return page(cfg, "manhwa-en-cours.html", "Manhwa : les plus populaires, en français",
