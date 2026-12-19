@@ -329,7 +329,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 </head>
 <body>
 <header class="entete">
-  <a class="logo" href="index.html"><img src="logo-icone.png" width="32" height="32" alt="">{e(site["nom"])}</a>
+  <a class="logo" href="index.html" aria-label="{e(site["nom"])} – accueil"><picture><source srcset="logo-sombre.png" media="(prefers-color-scheme: dark)"><img src="logo-clair.png" width="140" height="54" alt="{e(site["nom"])}"></picture></a>
   <nav class="categories">{nav}</nav>
 </header>
 {sous_nav}
