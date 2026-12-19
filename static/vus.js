@@ -29,7 +29,8 @@
   if (!zone) return;
   var CATEGORIES = [];
   try { CATEGORIES = JSON.parse(zone.dataset.categories || '[]'); } catch (e) {}
-  var filtreActif = '';
+  var filtreActif = '', typeActif = '';
+  var NOMS_TYPES = { anime: 'Anime', manga: 'Manga', manhwa: 'Manhwa' };
   var recherche = el0('input', { id: 'recherche', 'class': 'recherche', type: 'search',
     placeholder: 'Rechercher dans ma watchlist…', 'aria-label': 'Rechercher dans ma watchlist', autocomplete: 'off' });
   zone.parentNode.insertBefore(recherche, zone);
@@ -53,7 +54,7 @@
     function champ(lab, input) { var l = el('label', {}, lab); l.appendChild(input); f.appendChild(l); return input; }
     var titre = champ('Titre', el('input', { type: 'text', required: '', maxlength: '120', placeholder: 'ex. Frieren' }));
     var type = champ('Type', el('select', {}));
-    [['anime', 'Anime'], ['manga', 'Manga / manhwa']].forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); type.appendChild(op); });
+    [['anime', 'Anime'], ['manga', 'Manga'], ['manhwa', 'Manhwa']].forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); type.appendChild(op); });
     var statut = champ('Statut', el('select', {}));
     [['avoir', 'À voir'], ['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
     var ep = champ('Épisode / chapitre', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 12' }));
@@ -80,8 +81,9 @@
     else art.appendChild(el('div', { 'class': 'sans-image' }, (x.t || '?').charAt(0).toUpperCase()));
     var infos = el('div', { 'class': 'infos' });
     infos.appendChild(el('h3', {}, x.t));
-    var anime = (x.type || 'anime') === 'anime';
-    infos.appendChild(el('p', { 'class': 'second' }, (anime ? 'Anime' : 'Manga / manhwa') + ' · ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
+    var genre = x.type || 'anime', anime = genre === 'anime';
+    var parSaison = genre !== 'manga';  // animes et manhwas : saisons ; mangas : tomes
+    infos.appendChild(el('p', { 'class': 'second' }, NOMS_TYPES[genre] + ' · ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
 
     var statut = el('select', { 'class': 'statut', 'aria-label': 'Statut' });
     [['avoir', 'À voir'], ['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) {
@@ -91,10 +93,10 @@
     var ligne = el('div', { 'class': 'compteur' });
     ligne.appendChild(statut);
     var sa = x.sa || 1, saison;
-    var motSaison = anime ? 'Saison ' : 'Tome ';
+    var motSaison = parSaison ? 'Saison ' : 'Tome ';
     if (x.nsa) {
       // Nombre connu : menu de 1 à ce nombre (une seule option s'il n'y en a qu'une).
-      saison = el('select', { 'class': 'statut', 'aria-label': anime ? 'Saison' : 'Tome' });
+      saison = el('select', { 'class': 'statut', 'aria-label': parSaison ? 'Saison' : 'Tome' });
       for (var k = 1; k <= Math.max(x.nsa, sa); k++) {
         var os = el('option', { value: String(k) }, motSaison + k + ' / ' + x.nsa); if (k === sa) os.selected = true; saison.appendChild(os);
       }
@@ -102,7 +104,7 @@
     } else {
       // Nombre inconnu : on tape le numéro.
       saison = el('input', { 'class': 'statut num-saison', type: 'number', min: '1', max: '999', inputmode: 'numeric',
-                             value: String(sa), 'aria-label': anime ? 'Numéro de saison' : 'Numéro de tome' });
+                             value: String(sa), 'aria-label': parSaison ? 'Numéro de saison' : 'Numéro de tome' });
       var lab = el('span', { 'class': 'num-ep' }, motSaison.trim());
       ligne.appendChild(lab);
     }
@@ -135,6 +137,16 @@
     zone.textContent = '';
     var form = formulaire(); if (ouvert && !ids.length) form.open = true;
     zone.appendChild(form);
+    // Onglets par type : Tous, Animes, Mangas, Manhwas.
+    var types = el('div', { 'class': 'filtres types', role: 'group', 'aria-label': 'Type' });
+    [['', 'Tous'], ['anime', 'Animes'], ['manga', 'Mangas'], ['manhwa', 'Manhwas']].forEach(function (c) {
+      var n = c[0] ? ids.filter(function (id) { return (l[id].type || 'anime') === c[0]; }).length : ids.length;
+      var b = el('button', { type: 'button', 'class': 'filtre', 'aria-pressed': c[0] === typeActif ? 'true' : 'false' }, c[1] + ' (' + n + ')');
+      b.addEventListener('click', function () { typeActif = c[0]; afficher(); });
+      types.appendChild(b);
+    });
+    zone.appendChild(types);
+    if (typeActif) ids = ids.filter(function (id) { return (l[id].type || 'anime') === typeActif; });
     var presentes = {};
     ids.forEach(function (id) { (l[id].cat || '').split(' ').forEach(function (c) { if (c) presentes[c] = 1; }); });
     if (!presentes[filtreActif]) filtreActif = '';

@@ -94,6 +94,8 @@ class TestSite(unittest.TestCase):
         self.assertTrue((self.dossier / "vus.js").exists())
         manga = (self.dossier / "manga.html").read_text(encoding="utf-8")
         self.assertIn('data-type="manga"', manga)
+        manhwa = (self.dossier / "manhwa.html").read_text(encoding="utf-8")
+        self.assertIn('data-type="manhwa"', manhwa)
 
     def test_catalogue(self):
         cat = (self.dossier / "catalogue-anime.html").read_text(encoding="utf-8")

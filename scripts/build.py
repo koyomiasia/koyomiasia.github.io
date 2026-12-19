@@ -369,6 +369,8 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     cats = " ".join(categories_de(media))
     genre_media = "manga" if media.get("type") == "MANGA" or media.get("chapters") or media.get("format") in (
         "MANGA", "ONE_SHOT", "NOVEL") else "anime"
+    if genre_media == "manga" and media.get("countryOfOrigin") == "KR":
+        genre_media = "manhwa"
     vu = (f'<button type="button" class="vu" data-id="{media.get("id")}" data-titre="{e(principal)}" '
           f'data-img="{e(img or "")}" data-url="{e(fiche or "")}" data-type="{genre_media}" '
           f'data-total="{media.get("episodes") or media.get("chapters") or ""}" '
