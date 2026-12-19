@@ -35,6 +35,72 @@
     placeholder: 'Rechercher dans ma watchlist…', 'aria-label': 'Rechercher dans ma watchlist', autocomplete: 'off' });
   zone.parentNode.insertBefore(recherche, zone);
   recherche.addEventListener('input', function () { afficher(); });
+
+  // ---- Transfert vers un autre appareil (code à copier ou fichier), sans compte ----
+  function encoder(l) { return 'KOYO1:' + btoa(unescape(encodeURIComponent(JSON.stringify(l)))); }
+  function decoder(txt) {
+    txt = (txt || '').trim();
+    var json = txt.indexOf('KOYO1:') === 0 ? decodeURIComponent(escape(atob(txt.slice(6).replace(/\s+/g, '')))) : txt;
+    var brut = JSON.parse(json), propre = {};
+    if (!brut || typeof brut !== 'object') throw new Error('format');
+    Object.keys(brut).forEach(function (id) {
+      var x = brut[id];
+      if (!x || typeof x.t !== 'string' || !/^[\w-]{1,40}$/.test(id)) return;
+      propre[id] = {
+        t: x.t.slice(0, 200), type: ['anime', 'manga', 'manhwa'].indexOf(x.type) >= 0 ? x.type : 'anime',
+        s: ['avoir', 'encours', 'vu'].indexOf(x.s) >= 0 ? x.s : 'vu',
+        ep: Math.max(0, parseInt(x.ep, 10) || 0), sa: Math.max(1, parseInt(x.sa, 10) || 1),
+        total: Math.max(0, parseInt(x.total, 10) || 0), nsa: Math.max(0, parseInt(x.nsa, 10) || 0),
+        img: /^https:\/\//.test(x.img || '') ? x.img : '', url: /^https:\/\//.test(x.url || '') ? x.url : '',
+        lien: /^https?:\/\//i.test(x.lien || '') ? x.lien : '', cat: typeof x.cat === 'string' ? x.cat.slice(0, 300) : '',
+        d: parseInt(x.d, 10) || Date.now()
+      };
+    });
+    return propre;
+  }
+  var transfert = el0('details', { 'class': 'ajout' });
+  transfert.innerHTML = '<summary>⇄ Transférer ma watchlist vers un autre appareil</summary>'
+    + '<p class="petit">1. Sur cet appareil, copiez le code (ou téléchargez le fichier). '
+    + '2. Sur l\u2019autre appareil, ouvrez cette page, collez le code (ou choisissez le fichier) puis « Importer ». '
+    + 'Les titres sont ajoutés à la liste existante ; pour un même titre, la version la plus récente est gardée.</p>'
+    + '<div class="boutons-transfert"><button type="button" class="filtre" data-action="copier">Copier mon code</button>'
+    + '<button type="button" class="filtre" data-action="fichier">Télécharger le fichier</button></div>'
+    + '<textarea class="code-transfert" rows="3" placeholder="Collez ici le code de votre autre appareil…" aria-label="Code de transfert"></textarea>'
+    + '<div class="boutons-transfert"><button type="button" class="filtre" aria-pressed="true" data-action="importer">Importer</button>'
+    + '<label class="filtre">Choisir un fichier<input type="file" accept=".json,.txt,application/json,text/plain" hidden></label></div>'
+    + '<p class="petit etat-transfert" role="status"></p>';
+  zone.parentNode.insertBefore(transfert, zone);
+  var zoneCode = transfert.querySelector('.code-transfert'), etat = transfert.querySelector('.etat-transfert');
+  function importer(txt) {
+    try {
+      var nouveaux = decoder(txt), l = lire(), n = 0;
+      Object.keys(nouveaux).forEach(function (id) {
+        if (!l[id] || (nouveaux[id].d || 0) >= (l[id].d || 0)) { l[id] = nouveaux[id]; n++; }
+      });
+      ecrire(l); afficher(); zoneCode.value = '';
+      etat.textContent = n ? n + ' titre(s) importé(s).' : 'Rien de nouveau à importer.';
+    } catch (e) { etat.textContent = 'Code ou fichier non reconnu. Vérifiez qu\u2019il est complet.'; }
+  }
+  transfert.addEventListener('click', function (ev) {
+    var action = ev.target.dataset && ev.target.dataset.action;
+    if (action === 'copier') {
+      var code = encoder(lire()); zoneCode.value = code; zoneCode.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(
+        function () { etat.textContent = 'Code copié ! Collez-le sur votre autre appareil.'; },
+        function () { etat.textContent = 'Code affiché ci-dessus : copiez-le à la main.'; });
+    } else if (action === 'fichier') {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(lire(), null, 1)], { type: 'application/json' }));
+      a.download = 'koyomiasia-watchlist.json'; document.body.appendChild(a); a.click(); a.remove();
+      etat.textContent = 'Fichier téléchargé.';
+    } else if (action === 'importer') {
+      importer(zoneCode.value);
+    }
+  });
+  transfert.querySelector('input[type=file]').addEventListener('change', function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { importer(String(r.result)); }; r.readAsText(f);
+  });
   function sansAccents(x) { return (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function el0(tag, attrs) { var n = document.createElement(tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
   function el(tag, attrs, texte) {
