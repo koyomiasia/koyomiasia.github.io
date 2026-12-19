@@ -19,6 +19,7 @@ pays = ["JP", "CN", "KR"]   # Pays d'origine gardés pour les animes (JP = Japon
 manga_jours_passes = 30     # Nouveaux mangas : fenêtre autour d'aujourd'hui
 manga_jours_futurs = 30
 anime_a_venir_jours = 90    # Nouveaux animes annoncés
+catalogue_pages = 10        # Catalogue : 50 animes par page (10 = les 500 plus populaires)
 manhwa_jours_passes = 365   # Nouveaux manhwas : lancés depuis un an au plus (filtrés : lisibles en français)
 
 [pub]

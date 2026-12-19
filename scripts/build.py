@@ -83,18 +83,27 @@ def barre_filtres(cles_presentes: set[str]) -> str:
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
     return ('<p class="titre-filtres">Catégories</p>'
             '<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
-            + '</div><p class="vide filtre-vide" hidden>Rien dans cette catégorie sur cette page.</p>')
+            + '</div><p class="vide filtre-vide" hidden>Aucun résultat sur cette page.</p>')
 
 
 SCRIPT_FILTRES = """<script>
 (function () {
   var boutons = document.querySelectorAll('.filtre');
   if (!boutons.length) return;
+  var recherche = document.getElementById('recherche');
+  var cleActive = '';
+  function sansAccents(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function appliquer(cle) {
+    cleActive = cle;
     boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filtre === cle ? 'true' : 'false'); });
+    var mots = recherche ? sansAccents(recherche.value.trim()) : '';
     var visibles = 0;
     document.querySelectorAll('.carte[data-cat]').forEach(function (c) {
       var ok = !cle || (' ' + c.dataset.cat + ' ').indexOf(' ' + cle + ' ') >= 0;
+      if (ok && mots) {
+        var titres = sansAccents((c.querySelector('h3') || {}).textContent + ' ' + ((c.querySelector('.second') || {}).textContent || ''));
+        ok = titres.indexOf(mots) >= 0;
+      }
       c.hidden = !ok; if (ok) visibles++;
     });
     document.querySelectorAll('main section').forEach(function (s) {
@@ -108,6 +117,7 @@ SCRIPT_FILTRES = """<script>
     history.replaceState(null, '', cle ? '#' + cle : location.pathname);
   }
   boutons.forEach(function (b) { b.addEventListener('click', function () { appliquer(b.dataset.filtre); }); });
+  if (recherche) recherche.addEventListener('input', function () { appliquer(cleActive); });
   var depart = location.hash.slice(1);
   if (depart && document.querySelector('.filtre[data-filtre="' + depart + '"]')) appliquer(depart);
 })();
@@ -219,7 +229,8 @@ class Plateformes:
 # --------------------------------------------------------------------------
 # Catégories du menu principal, chacune avec ses sous-pages.
 CATEGORIES = [
-    ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes")]),
+    ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes"),
+               ("catalogue-anime.html", "Catalogue")]),
     ("Manga", [("manga.html", "Nouveautés au Japon")]),
     ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français")]),
     ("Déjà vus", [("deja-vus.html", "Ma liste")]),
@@ -467,6 +478,30 @@ def encadre_lecture(plats: Plateformes) -> str:
     return f'<section class="ou-regarder"><h2>Où lire des manhwas en français ?</h2>{liens}</section>'
 
 
+def page_catalogue(cfg, plats, medias, maj) -> str:
+    gardes = [m for m in medias if garder(m, cfg)]
+    cartes = []
+    for rang, m in enumerate(gardes, 1):
+        _, txt = date_floue(m.get("startDate"))
+        nb = f'{m["episodes"]} épisodes' if m.get("episodes") else ""
+        details = [f"n° {rang}", FORMATS.get(m.get("format"), ""),
+                   str((m.get("startDate") or {}).get("year") or ""), nb]
+        cartes.append(carte(plats, m, details))
+    if not cartes:
+        contenu = '<p class="vide">Catalogue indisponible pour le moment.</p>'
+    else:
+        contenu = ('<input id="recherche" class="recherche" type="search" placeholder="Rechercher un titre…" '
+                   'aria-label="Rechercher un titre" autocomplete="off">'
+                   + barre_filtres({c for m in gardes for c in categories_de(m)})
+                   + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
+                   + f'<div class="grille">{"".join(cartes[30:])}</div>')
+    return page(cfg, "catalogue-anime.html", "Anime : le catalogue",
+                f"Les {len(cartes)} animes les plus populaires de tous les temps, classés par popularité, "
+                "avec les plateformes légales où les regarder. Cherchez un titre ou filtrez par catégorie.",
+                contenu + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"]), maj,
+                titre_seo="Catalogue anime : les plus populaires et où les regarder")
+
+
 def page_populaires(cfg, plats, medias, maj) -> str:
     cartes = []
     for rang, m in enumerate([m for m in medias if garder(m, cfg) and liens_fr(plats, m)], 1):
@@ -601,6 +636,9 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     print("AniList : prochains animes…")
     av = anilist.nouveautes("ANIME", aaaammjj(jour), aaaammjj(jour + dt.timedelta(days=a["anime_a_venir_jours"])))
     print(f"  {len(av)} séries")
+    print("AniList : catalogue des animes populaires…")
+    cat = anilist.populaires("ANIME", max_pages=a.get("catalogue_pages", 10))
+    print(f"  {len(cat)} séries")
     print("AniList : nouveaux mangas…")
     fenetre = (aaaammjj(jour - dt.timedelta(days=a["manga_jours_passes"])),
                aaaammjj(jour + dt.timedelta(days=a["manga_jours_futurs"])))
@@ -622,7 +660,7 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     mc = anilist.en_cours("MANGA", "KR", max_pages=4)
     print(f"  {len(mc)} séries")
     return {"genere_le": maintenant.isoformat(), "diffusions": diff, "anime_a_venir": av, "manga": ma,
-            "manhwa": mh, "manhwa_en_cours": mc}
+            "manhwa": mh, "manhwa_en_cours": mc, "catalogue_anime": cat}
 
 
 def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, sortie: Path, maj: dt.datetime):
@@ -637,6 +675,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             "Les nouvelles séries et saisons d'anime annoncées pour les trois prochains mois.",
             "ANIME", maj, encadre_plateformes(plats, ["crunchyroll", "adn", "netflix"]),
             titre_seo="Prochains animes : calendrier des nouvelles séries"),
+        "catalogue-anime.html": page_catalogue(cfg, plats, donnees.get("catalogue_anime", []), maj),
         "manga.html": page_liste(
             cfg, plats, donnees["manga"], "manga.html", "Manga : les nouveautés au Japon",
             "Les nouvelles séries de manga qui démarrent au Japon ce mois-ci et le mois prochain. "

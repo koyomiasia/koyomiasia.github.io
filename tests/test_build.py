@@ -93,6 +93,13 @@ class TestSite(unittest.TestCase):
         manga = (self.dossier / "manga.html").read_text(encoding="utf-8")
         self.assertIn('data-type="manga"', manga)
 
+    def test_catalogue(self):
+        cat = (self.dossier / "catalogue-anime.html").read_text(encoding="utf-8")
+        self.assertIn('id="recherche"', cat)
+        self.assertIn("Serie Test Alpha", cat)
+        self.assertIn("n° 2", cat)
+        self.assertIn("catalogue-anime.html", self.semaine)
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)

@@ -72,6 +72,7 @@ MEDIA_PAYS_RECENTS_QUERY = _requete_media(
     "type: $type, countryOfOrigin: $pays, startDate_greater: $debut, startDate_lesser: $fin",
     ", $type: MediaType, $pays: CountryCode, $debut: FuzzyDateInt, $fin: FuzzyDateInt",
     tri="START_DATE_DESC")
+POPULAIRES_QUERY = _requete_media("type: $type", ", $type: MediaType")
 EN_COURS_QUERY = _requete_media(
     "type: $type, countryOfOrigin: $pays, status: RELEASING",
     ", $type: MediaType, $pays: CountryCode")
@@ -150,3 +151,8 @@ def nouveautes(type_media: str, debut: int, fin: int, pays: str | None = None, m
 def en_cours(type_media: str, pays: str, max_pages: int = 1) -> list:
     """Séries en cours de publication les plus populaires d'un pays."""
     return _paginer(EN_COURS_QUERY, {"type": type_media, "pays": pays}, "media", max_pages)
+
+
+def populaires(type_media: str, max_pages: int = 10) -> list:
+    """Les séries les plus populaires de tous les temps (catalogue)."""
+    return _paginer(POPULAIRES_QUERY, {"type": type_media}, "media", max_pages)

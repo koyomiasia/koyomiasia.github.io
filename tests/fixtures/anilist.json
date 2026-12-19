@@ -520,5 +520,106 @@
    },
    "externalLinks": []
   }
+ ],
+ "catalogue_anime": [
+  {
+   "id": 1,
+   "siteUrl": "https://anilist.co/anime/1",
+   "isAdult": false,
+   "format": "TV",
+   "countryOfOrigin": "JP",
+   "popularity": 999,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 10,
+    "day": 5
+   },
+   "title": {
+    "romaji": "Serie Test Alpha",
+    "english": "Serie Test Alpha (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/1.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": [
+    {
+     "site": "Crunchyroll",
+     "url": "https://www.crunchyroll.com/series/X",
+     "type": "STREAMING",
+     "language": "English"
+    },
+    {
+     "site": "Crunchyroll",
+     "url": "https://www.crunchyroll.com/fr/series/X",
+     "type": "STREAMING",
+     "language": "French"
+    },
+    {
+     "site": "SitePirate",
+     "url": "https://pirate.example",
+     "type": "STREAMING",
+     "language": null
+    },
+    {
+     "site": "Official Site",
+     "url": "https://officiel.example",
+     "type": "INFO",
+     "language": null
+    }
+   ],
+   "tags": [
+    {
+     "name": "Isekai",
+     "rank": 90,
+     "isMediaSpoiler": false
+    },
+    {
+     "name": "Shoujo",
+     "rank": 40,
+     "isMediaSpoiler": false
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "siteUrl": "https://anilist.co/anime/4",
+   "isAdult": false,
+   "format": "TV",
+   "countryOfOrigin": "CN",
+   "popularity": 996,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": null,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 10,
+    "day": 5
+   },
+   "title": {
+    "romaji": "Serie Test Gamma",
+    "english": "Serie Test Gamma (EN)",
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/4.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  }
  ]
 }
