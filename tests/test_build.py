@@ -105,7 +105,7 @@ class TestSite(unittest.TestCase):
 
     def test_avis(self):
         self.assertIn("Une idée pour améliorer le site ?", self.semaine)
-        self.assertIn('data-contact="KoyomiAsia@gmail.com"', self.semaine)
+        self.assertIn("docs.google.com/forms/d/e/1FAIpQLSeAABRQUv2v1bTznhrrxOuXrzXYCzbda6mbnGK5m7WFNejS6Q/viewform", self.semaine)
 
     def test_catalogue(self):
         cat = (self.dossier / "catalogue-anime.html").read_text(encoding="utf-8")

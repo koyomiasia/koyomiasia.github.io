@@ -256,30 +256,15 @@ def version_fichiers() -> str:
 
 
 def bloc_avis(cfg: dict) -> str:
-    """Encadré « Une idée pour améliorer le site ? » en bas de chaque page.
-    Le message s'ouvre dans l'application mail du visiteur, adressé au contact du site."""
-    contact = cfg["site"].get("contact")
-    if not contact:
+    """Encadré « Une idée pour améliorer le site ? » en bas de chaque page (Google Form)."""
+    lien = url_sure(cfg["site"].get("formulaire_avis"))
+    if not lien:
         return ""
     return f"""<section class="avis" aria-labelledby="titre-avis">
   <h2 id="titre-avis">Une idée pour améliorer le site ?</h2>
-  <p>Un bug, une catégorie qui manque, une plateforme à ajouter… Dites-le-nous !</p>
-  <form class="form-avis" data-contact="{e(contact)}">
-    <textarea name="message" rows="3" maxlength="2000" required placeholder="Votre suggestion…"></textarea>
-    <button type="submit" class="filtre" aria-pressed="true">Envoyer</button>
-  </form>
-  <p class="petit">Le bouton ouvre votre messagerie avec le message prêt à partir, à l'adresse {e(contact)}.</p>
-</section>
-<script>
-document.querySelectorAll('.form-avis').forEach(function (f) {{
-  f.addEventListener('submit', function (ev) {{
-    ev.preventDefault();
-    var texte = f.message.value.trim(); if (!texte) return;
-    location.href = 'mailto:' + f.dataset.contact + '?subject=' + encodeURIComponent('Suggestion pour KoyomiAsia')
-      + '&body=' + encodeURIComponent(texte + '\\n\\n(Page : ' + location.pathname + ')');
-  }});
-}});
-</script>"""
+  <p>Un bug, une catégorie qui manque, une plateforme à ajouter… Dites-le-nous, ça prend 30 secondes.</p>
+  <a class="filtre bouton-avis" aria-pressed="true" href="{e(lien)}" target="_blank" rel="noopener">Donner mon avis</a>
+</section>"""
 
 
 def bloc_pub(cfg: dict, emplacement: str) -> str:

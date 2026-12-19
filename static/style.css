@@ -92,3 +92,4 @@ footer { max-width: 1100px; margin: 3rem auto 0; padding: 1rem; font-size: .82re
 .form-avis textarea { width: 100%; max-width: 640px; font: inherit; padding: .6rem .8rem; border-radius: 12px;
   border: 1px solid var(--bord); background: var(--carte); color: var(--texte); }
 .petit { font-size: .78rem !important; }
+.bouton-avis { display: inline-block; margin-top: .6rem; text-decoration: none; }
