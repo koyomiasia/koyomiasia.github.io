@@ -756,5 +756,77 @@
    },
    "externalLinks": []
   }
- ]
+ ],
+ "saison": {
+  "code": "WINTER",
+  "annee": 2027,
+  "medias": [
+   {
+    "id": 20,
+    "siteUrl": "https://anilist.co/anime/10",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 5000,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "title": {
+     "romaji": "Anime Hiver Test",
+     "english": null,
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/10.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": [],
+    "nextAiringEpisode": {
+     "airingAt": 1799600400,
+     "episode": 1
+    }
+   },
+   {
+    "id": 10,
+    "siteUrl": "https://anilist.co/anime/10",
+    "isAdult": false,
+    "format": "TV",
+    "countryOfOrigin": "JP",
+    "popularity": 990,
+    "genres": [
+     "Action",
+     "Slice of Life"
+    ],
+    "episodes": 12,
+    "chapters": null,
+    "volumes": null,
+    "status": "RELEASING",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "title": {
+     "romaji": "Nouvel Anime Janvier",
+     "english": "Nouvel Anime Janvier (EN)",
+     "native": null
+    },
+    "coverImage": {
+     "large": "https://s4.anilist.co/file/test/10.jpg",
+     "color": "#aa66cc"
+    },
+    "externalLinks": []
+   }
+  ]
+ }
 }

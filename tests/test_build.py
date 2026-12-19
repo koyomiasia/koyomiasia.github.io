@@ -129,6 +129,24 @@ class TestSite(unittest.TestCase):
         self.assertIn("anime-serie-test-gamma-4.html", plan)
         self.assertIn("&lt;b&gt;Beta&lt;/b&gt;", (self.dossier / "anime-serie-test-b-beta-b-2.html").read_text(encoding="utf-8"))
 
+    def test_page_saison_et_agenda(self):
+        saison = self.dossier / "anime-hiver-2027.html"
+        self.assertTrue(saison.exists())
+        html_s = saison.read_text(encoding="utf-8")
+        self.assertIn("Animes de l&#x27;hiver 2027", html_s)
+        self.assertIn("Anime Hiver Test", html_s)
+        self.assertIn('href="anime-hiver-2027.html"', self.semaine)
+        self.assertTrue((self.dossier / "anime-anime-hiver-test-20.html").exists())
+        ics = (self.dossier / "anime-serie-test-gamma-4.ics").read_bytes().decode("utf-8")
+        self.assertIn("BEGIN:VCALENDAR", ics)
+        self.assertIn("DTSTART:20261217T170000Z", ics)
+        self.assertIn("épisode 6 (estimé)", ics)
+        self.assertTrue(all(len(l.encode()) <= 75 for l in ics.split("\r\n")))
+        gamma = (self.dossier / "anime-serie-test-gamma-4.html").read_text(encoding="utf-8")
+        self.assertIn("calendar.google.com/calendar/render?cid=webcal%3A%2F%2F", gamma)
+        self.assertNotIn(".ics", (self.dossier / "sitemap.xml").read_text(encoding="utf-8"))
+        self.assertNotIn("goatcounter", self.semaine)
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)

@@ -81,6 +81,10 @@ EN_COURS_QUERY = _requete_media(
     ", $type: MediaType, $pays: CountryCode")
 
 
+SAISON_QUERY = _requete_media("type: ANIME, season: $saison, seasonYear: $annee",
+                              ", $saison: MediaSeason, $annee: Int")
+
+
 class AniListError(RuntimeError):
     pass
 
@@ -161,3 +165,8 @@ def populaires(type_media: str, max_pages: int = 10, pays: str | None = None) ->
     if pays:
         return _paginer(POPULAIRES_PAYS_QUERY, {"type": type_media, "pays": pays}, "media", max_pages)
     return _paginer(POPULAIRES_QUERY, {"type": type_media}, "media", max_pages)
+
+
+def saison(code: str, annee: int, max_pages: int = 4) -> list:
+    """Animes d'une saison AniList (WINTER, SPRING, SUMMER, FALL), par popularité."""
+    return _paginer(SAISON_QUERY, {"saison": code, "annee": annee}, "media", max_pages)

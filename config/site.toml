@@ -9,6 +9,11 @@ editeur = "Trinity5FD"                # Nom ou pseudo affiché dans les mentions
 contact = "KoyomiAsia@gmail.com"
 formulaire_avis = "https://docs.google.com/forms/d/e/1FAIpQLSeAABRQUv2v1bTznhrrxOuXrzXYCzbda6mbnGK5m7WFNejS6Q/viewform"   # Google Form des suggestions                           # Adresse de contact affichée dans les mentions légales
 
+[stats]
+# Compteur de visites GoatCounter (sans cookies). Mettre le code choisi à
+# l'inscription sur goatcounter.com (ex. "koyomiasia"), vide = désactivé.
+goatcounter = ""
+
 [sections]
 # Section GL thaï / dramas : désactivée pour l'instant. Mettre true pour l'afficher.
 gl_dramas = false

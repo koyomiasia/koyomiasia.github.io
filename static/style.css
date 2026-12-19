@@ -118,3 +118,12 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
 .episodes th { font-size: .85rem; color: var(--doux); }
 .episodes tr.passe td { color: var(--doux); }
 .retour { margin-top: 2rem; }
+.agenda { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: .8rem 1.1rem;
+          margin: 1.5rem 0; max-width: 560px; }
+.agenda h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+.boutons-agenda { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bouton-agenda { display: inline-block; padding: .45rem .9rem; border-radius: 999px; border: 1.5px solid var(--accent);
+                 text-decoration: none; font-weight: 600; font-size: .92rem; }
+.bouton-agenda:first-child { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .bouton-agenda:first-child { color: #12121a; } }
+.petit { font-size: .85rem; color: var(--doux); }

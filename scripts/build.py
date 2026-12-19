@@ -160,6 +160,28 @@ def date_floue(sd: dict | None) -> tuple[dt.date | None, str]:
     return dt.date(y, 1, 1), str(y)
 
 
+SAISONS = {"WINTER": ("hiver", "janvier à mars"), "SPRING": ("printemps", "avril à juin"),
+           "SUMMER": ("été", "juillet à septembre"), "FALL": ("automne", "octobre à décembre")}
+PAGE_SAISON: list[tuple[str, str]] = []  # (fichier, libellé) de la page saison, rempli par construire()
+
+
+def saison_affichee(jour: dt.date) -> tuple[str, int]:
+    """Saison AniList à mettre en avant : celle qui commence dans les ~2 semaines.
+
+    AniList range décembre dans l'hiver de l'année suivante (WINTER = déc. à fév.).
+    """
+    d = jour + dt.timedelta(days=14)
+    if d.month == 12:
+        return "WINTER", d.year + 1
+    code = {1: "WINTER", 2: "WINTER", 3: "SPRING", 4: "SPRING", 5: "SPRING", 6: "SUMMER", 7: "SUMMER",
+            8: "SUMMER", 9: "FALL", 10: "FALL", 11: "FALL"}[d.month]
+    return code, d.year
+
+
+def fichier_saison(code: str, annee: int) -> str:
+    return f"anime-{slug(SAISONS[code][0])}-{annee}.html"
+
+
 def titre(media: dict) -> tuple[str, str | None]:
     t = media.get("title") or {}
     principal = t.get("romaji") or t.get("english") or t.get("native") or "Sans titre"
@@ -293,7 +315,12 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
             '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
             f'?client={e(pub["adsense_client"])}" crossorigin="anonymous"></script>'
         )
-    categories = CATEGORIES + ([CATEGORIE_GL] if avec_gl(cfg) else [])
+    categories = [(n, sp[:1] + PAGE_SAISON + sp[1:] if n == "Anime" else sp) for n, sp in CATEGORIES]
+    categories += [CATEGORIE_GL] if avec_gl(cfg) else []
+    code_gc = (cfg.get("stats") or {}).get("goatcounter", "")
+    if code_gc and re.fullmatch(r"[a-z0-9-]+", code_gc):
+        script_pub += (f'<script data-goatcounter="https://{code_gc}.goatcounter.com/count" '
+                       'async src="https://gc.zgo.at/count.js"></script>')
     nav, sous_nav = "", ""
     for nom_cat, sous_pages in categories:
         active = any(f == fichier for f, _ in sous_pages) or (
@@ -522,16 +549,122 @@ def fiches_anime(cfg, plats, donnees, tz, maj) -> dict[str, str]:
             continue
         medias.setdefault(m["id"], m)
         episodes.setdefault(m["id"], []).append((dt.datetime.fromtimestamp(d["airingAt"], tz), d["episode"]))
-    for m in donnees.get("anime_a_venir", []):
+    for m in donnees.get("anime_a_venir", []) + (donnees.get("saison") or {}).get("medias", []):
         if garder(m, cfg) and m.get("id") and m.get("format") != "MUSIC":
             medias.setdefault(m["id"], m)
     FICHES.clear()
     FICHES.update({i: nom_fiche(m) for i, m in medias.items()})
-    return {FICHES[i]: fiche_anime(cfg, plats, m, sorted(episodes.get(i, [])), tz, maj)
-            for i, m in medias.items()}
+    pages, agendas = {}, {}
+    for i, m in medias.items():
+        evts = episodes_agenda(m, sorted(episodes.get(i, [])), tz, maj)
+        if evts:
+            agendas[FICHES[i][:-5] + ".ics"] = ics(cfg, m, evts, maj)
+        pages[FICHES[i]] = fiche_anime(cfg, plats, m, sorted(episodes.get(i, [])), tz, maj, bool(evts))
+    return pages, agendas
 
 
-def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime) -> str:
+
+def episodes_agenda(m: dict, eps: list, tz, maj: dt.datetime) -> list:
+    """Épisodes à venir pour l'agenda : connus, puis estimés chaque semaine (3 de plus)."""
+    connus = {n: q for q, n in eps if n}
+    nae = m.get("nextAiringEpisode") or {}
+    if nae.get("airingAt") and nae.get("episode"):
+        connus.setdefault(nae["episode"], dt.datetime.fromtimestamp(nae["airingAt"], tz))
+    if not connus:
+        return []
+    evts = [(q, n, False) for n, q in sorted(connus.items()) if q >= maj - dt.timedelta(days=1)]
+    dernier_n = max(connus)
+    dernier_q = connus[dernier_n]
+    total = m.get("episodes")
+    for k in range(1, 4):
+        n = dernier_n + k
+        if total and n > total:
+            break
+        evts.append((dernier_q + dt.timedelta(weeks=k), n, True))
+    return evts
+
+
+def _ics_texte(t: str) -> str:
+    return t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics_plier(ligne: str) -> str:
+    """Coupe les lignes à 75 octets (RFC 5545)."""
+    morceaux, courant = [], ""
+    for car in ligne:
+        limite = 75 if not morceaux else 74
+        if len((courant + car).encode()) > limite:
+            morceaux.append(courant)
+            courant = ""
+        courant += car
+    morceaux.append(courant)
+    return "\r\n ".join(morceaux)
+
+
+def ics(cfg: dict, m: dict, evts: list, maj: dt.datetime) -> str:
+    principal, _ = titre(m)
+    url = f"{cfg['site']['url_base']}/{FICHES[m['id']]}"
+    utc = dt.timezone.utc
+    stamp = maj.astimezone(utc).strftime("%Y%m%dT%H%M%SZ")
+    nom = _ics_texte(principal)
+    lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KoyomiAsia//Calendrier anime//FR",
+              "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-CALNAME:{nom} · KoyomiAsia",
+              "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H"]
+    for q, n, estime in evts:
+        desc = ("Horaire estimé (même jour et même heure que l'épisode précédent), mis à jour chaque nuit. "
+                if estime else "Diffusion au Japon, heure convertie automatiquement. ") + url
+        lignes += ["BEGIN:VEVENT", f"UID:anilist-{m['id']}-ep{n}@koyomiasia", f"DTSTAMP:{stamp}",
+                   f"DTSTART:{q.astimezone(utc):%Y%m%dT%H%M%SZ}", "DURATION:PT30M",
+                   f"SUMMARY:{nom} – épisode {n}" + (" (estimé)" if estime else ""),
+                   f"DESCRIPTION:{_ics_texte(desc)}", f"URL:{url}",
+                   "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT10M",
+                   f"DESCRIPTION:{nom} – épisode {n}", "END:VALARM", "END:VEVENT"]
+    lignes.append("END:VCALENDAR")
+    return "\r\n".join(_ics_plier(ligne) for ligne in lignes) + "\r\n"
+
+
+def bloc_agenda(cfg: dict, fichier_ics: str) -> str:
+    base = cfg["site"]["url_base"]
+    webcal = "webcal://" + base.split("://", 1)[-1] + "/" + fichier_ics
+    google = "https://calendar.google.com/calendar/render?cid=" + urllib.parse.quote(webcal, safe="")
+    return (
+        '<section class="agenda"><h2>📅 Ajouter à mon agenda</h2>'
+        "<p>Les prochains épisodes s'ajoutent à ton agenda, avec un rappel 10 minutes avant, "
+        "et les horaires se mettent à jour tout seuls.</p>"
+        f'<p class="boutons-agenda"><a class="bouton-agenda" href="{e(google)}" rel="noopener" '
+        'target="_blank">Google Agenda</a>'
+        f'<a class="bouton-agenda" href="{e(webcal)}">iPhone / Outlook</a>'
+        f'<a class="bouton-agenda" href="{e(fichier_ics)}" download>Fichier .ics</a></p>'
+        '<p class="petit">Le fichier .ics ajoute seulement les épisodes déjà connus, sans mise à jour '
+        "automatique. Les épisodes « estimés » sont calculés d'après l'horaire de la semaine précédente.</p>"
+        "</section>")
+
+
+def page_saison(cfg, plats, saison: dict, maj) -> str:
+    code, annee = saison["code"], saison["annee"]
+    nom, mois = SAISONS[code]
+    gardes = [m for m in saison.get("medias", []) if garder(m, cfg) and m.get("format") != "MUSIC"]
+    cartes = []
+    for m in gardes:
+        _, debut = date_floue(m.get("startDate"))
+        nb = f'{m["episodes"]} épisodes' if m.get("episodes") else ""
+        cartes.append(carte(plats, m, [f"Début : {debut}", FORMATS.get(m.get("format"), ""), nb]))
+    if not cartes:
+        contenu = '<p class="vide">La liste de cette saison n\'est pas encore disponible.</p>'
+    else:
+        contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
+                   + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
+                   + f'<div class="grille">{"".join(cartes[30:])}</div>')
+    titre_saison = f"{nom} {annee}"
+    return page(cfg, fichier_saison(code, annee), f"Animes de l'{titre_saison}" if nom[0] in "aeéiouh"
+                else f"Animes du {titre_saison}",
+                f"Les {len(cartes)} nouveaux animes de la saison {titre_saison} ({mois}) : dates de sortie, "
+                "nombre d'épisodes et plateformes légales pour les regarder en France, du plus attendu au moins attendu.",
+                contenu + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"]), maj,
+                titre_seo=f"Anime {titre_saison} : la liste des nouveaux animes de la saison")
+
+
+def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bool = False) -> str:
     principal, second = titre(m)
     total = m.get("episodes")
     prochain = next(((q, n) for q, n in eps if q >= maj), None)
@@ -581,6 +714,8 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime) -> str:
         blocs.append(
             '<section><h2>Épisodes de la semaine</h2><table class="episodes"><thead><tr><th>Épisode</th>'
             f'<th>Date</th><th>Heure (Paris)</th></tr></thead><tbody>{lignes}</tbody></table></section>')
+    if agenda:
+        blocs.append(bloc_agenda(cfg, FICHES[m["id"]][:-5] + ".ics"))
     blocs.append('<p class="retour"><a href="index.html">← Toutes les sorties de la semaine</a> · '
                  '<a href="a-venir.html">Prochains animes</a></p>')
 
@@ -818,7 +953,11 @@ ne sont déposés qu'avec votre accord, recueilli via le bandeau de consentement
 Vous pouvez retirer votre accord à tout moment depuis ce bandeau.</p>
 <p>Les liens d'affiliation peuvent permettre à la plateforme de destination de savoir que
 vous venez de ce site.</p>
-<p>Les images des affiches sont chargées depuis les serveurs d'AniList.</p>""", maj)
+<p>Les images des affiches sont chargées depuis les serveurs d'AniList.</p>""" + (
+        "<p>Pour compter les visites, nous utilisons GoatCounter, un outil sans cookies qui ne "
+        "collecte aucune donnée personnelle : il enregistre seulement la page vue, le site d'où vous "
+        "venez, le type d'appareil et le pays, de façon anonyme.</p>"
+        if (cfg.get("stats") or {}).get("goatcounter") else ""), maj)
 
 
 # --------------------------------------------------------------------------
@@ -836,6 +975,10 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     print("AniList : prochains animes…")
     av = anilist.nouveautes("ANIME", aaaammjj(jour), aaaammjj(jour + dt.timedelta(days=a["anime_a_venir_jours"])))
     print(f"  {len(av)} séries")
+    code_s, annee_s = saison_affichee(jour)
+    print(f"AniList : animes de la saison {code_s} {annee_s}…")
+    sa = anilist.saison(code_s, annee_s)
+    print(f"  {len(sa)} séries")
     print("AniList : catalogue des animes populaires…")
     cat = anilist.populaires("ANIME", max_pages=a.get("catalogue_pages", 10))
     print(f"  {len(cat)} séries")
@@ -864,7 +1007,7 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     print(f"  {len(mc)} séries")
     return {"genere_le": maintenant.isoformat(), "diffusions": diff, "anime_a_venir": av, "manga": ma,
             "manhwa": mh, "manhwa_en_cours": mc, "catalogue_anime": cat,
-            "catalogue_manhwa": cm}
+            "catalogue_manhwa": cm, "saison": {"code": code_s, "annee": annee_s, "medias": sa}}
 
 
 def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, sortie: Path, maj: dt.datetime):
@@ -872,7 +1015,12 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         shutil.rmtree(sortie)
     sortie.mkdir(parents=True)
     tz = ZoneInfo(cfg["site"]["fuseau"])
-    fiches = fiches_anime(cfg, plats, donnees, tz, maj)
+    saison = donnees.get("saison") or {}
+    PAGE_SAISON.clear()
+    if saison.get("code") in SAISONS:
+        PAGE_SAISON.append((fichier_saison(saison["code"], saison["annee"]),
+                            f'{SAISONS[saison["code"]][0].capitalize()} {saison["annee"]}'))
+    fiches, agendas = fiches_anime(cfg, plats, donnees, tz, maj)
     pages = {
         "index.html": page_semaine(cfg, plats, donnees, tz, maj),
         "a-venir.html": page_liste(
@@ -905,9 +1053,13 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
     }
     if avec_gl(cfg):
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
+    if PAGE_SAISON:
+        pages[PAGE_SAISON[0][0]] = page_saison(cfg, plats, saison, maj)
     pages.update(fiches)
     for nom, contenu in pages.items():
         (sortie / nom).write_text(contenu, encoding="utf-8")
+    for nom, contenu in agendas.items():
+        (sortie / nom).write_bytes(contenu.encode("utf-8"))
     for fichier in (RACINE / "static").iterdir():
         if fichier.is_file():
             shutil.copy(fichier, sortie / fichier.name)
