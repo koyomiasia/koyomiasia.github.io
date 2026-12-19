@@ -49,15 +49,15 @@ query ($page: Int, $debut: Int, $fin: Int) {
 }
 """ % MEDIA_FIELDS
 
-def _requete_media(filtres: str, arguments: str) -> str:
+def _requete_media(filtres: str, arguments: str, tri: str = "POPULARITY_DESC") -> str:
     return """
 query ($page: Int%s) {
   Page(page: $page, perPage: 50) {
     pageInfo { hasNextPage }
-    media(%s, isAdult: false, sort: POPULARITY_DESC) { %s }
+    media(%s, isAdult: false, sort: %s) { %s }
   }
 }
-""" % (arguments, filtres, MEDIA_FIELDS)
+""" % (arguments, filtres, tri, MEDIA_FIELDS)
 
 
 MEDIA_QUERY = _requete_media(
@@ -66,6 +66,12 @@ MEDIA_QUERY = _requete_media(
 MEDIA_PAYS_QUERY = _requete_media(
     "type: $type, countryOfOrigin: $pays, startDate_greater: $debut, startDate_lesser: $fin",
     ", $type: MediaType, $pays: CountryCode, $debut: FuzzyDateInt, $fin: FuzzyDateInt")
+# Du plus récent au plus ancien : sinon les séries toutes neuves, encore peu
+# populaires, sont coupées par la limite de pages.
+MEDIA_PAYS_RECENTS_QUERY = _requete_media(
+    "type: $type, countryOfOrigin: $pays, startDate_greater: $debut, startDate_lesser: $fin",
+    ", $type: MediaType, $pays: CountryCode, $debut: FuzzyDateInt, $fin: FuzzyDateInt",
+    tri="START_DATE_DESC")
 EN_COURS_QUERY = _requete_media(
     "type: $type, countryOfOrigin: $pays, status: RELEASING",
     ", $type: MediaType, $pays: CountryCode")
@@ -130,11 +136,13 @@ def diffusions(debut_ts: int, fin_ts: int, max_pages: int = 12) -> list:
     return _paginer(AIRING_QUERY, {"debut": debut_ts, "fin": fin_ts}, "airingSchedules", max_pages)
 
 
-def nouveautes(type_media: str, debut: int, fin: int, pays: str | None = None, max_pages: int = 2) -> list:
+def nouveautes(type_media: str, debut: int, fin: int, pays: str | None = None, max_pages: int = 2,
+               recents_d_abord: bool = False) -> list:
     """Séries (ANIME ou MANGA) qui commencent entre deux dates AAAAMMJJ,
     éventuellement limitées à un pays d'origine (JP, KR…)."""
     if pays:
-        return _paginer(MEDIA_PAYS_QUERY, {"type": type_media, "pays": pays, "debut": debut, "fin": fin},
+        requete_ = MEDIA_PAYS_RECENTS_QUERY if recents_d_abord else MEDIA_PAYS_QUERY
+        return _paginer(requete_, {"type": type_media, "pays": pays, "debut": debut, "fin": fin},
                         "media", max_pages)
     return _paginer(MEDIA_QUERY, {"type": type_media, "debut": debut, "fin": fin}, "media", max_pages)
 

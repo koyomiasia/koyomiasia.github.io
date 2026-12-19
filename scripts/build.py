@@ -606,8 +606,16 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
     print(f"  {len(ma)} séries")
     print("AniList : nouveaux manhwas…")
     mh = anilist.nouveautes("MANGA", aaaammjj(jour - dt.timedelta(days=a["manhwa_jours_passes"])),
-                            fenetre[1], pays="KR", max_pages=4)
+                            fenetre[1], pays="KR", max_pages=8, recents_d_abord=True)
     print(f"  {len(mh)} séries")
+    plats = Plateformes(cfg["plateformes"])
+    par_mois: dict[str, int] = {}
+    for m in mh:
+        if liens_fr(plats, m):
+            sd = m.get("startDate") or {}
+            cle = f'{sd.get("year")}-{sd.get("month") or 0:02d}'
+            par_mois[cle] = par_mois.get(cle, 0) + 1
+    print("  lisibles en français, par mois de début :", dict(sorted(par_mois.items(), reverse=True)))
     print("AniList : manhwas populaires en cours…")
     mc = anilist.en_cours("MANGA", "KR", max_pages=4)
     print(f"  {len(mc)} séries")
