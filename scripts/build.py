@@ -350,6 +350,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
         "MANGA", "ONE_SHOT", "NOVEL") else "anime"
     vu = (f'<button type="button" class="vu" data-id="{media.get("id")}" data-titre="{e(principal)}" '
           f'data-img="{e(img or "")}" data-url="{e(fiche or "")}" data-type="{genre_media}" '
+          f'data-total="{media.get("episodes") or media.get("chapters") or ""}" '
           f'aria-pressed="false">Déjà vu ?</button>') if media.get("id") else ""
     return f"""<article class="carte" data-cat="{e(cats)}">
   {image}

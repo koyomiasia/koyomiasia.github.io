@@ -17,7 +17,7 @@
       if (l[id]) { delete l[id]; }
       else {
         var carte = b.closest('.carte');
-        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'vu', ep: 0,
+        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'vu', ep: 0, total: parseInt(b.dataset.total, 10) || 0,
                   cat: carte ? (carte.dataset.cat || '') : '', d: Date.now() };
       }
       ecrire(l);
@@ -49,8 +49,9 @@
     var type = champ('Type', el('select', {}));
     [['anime', 'Anime'], ['manga', 'Manga / manhwa']].forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); type.appendChild(op); });
     var statut = champ('Statut', el('select', {}));
-    [['encours', 'En cours'], ['vu', 'Déjà vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
+    [['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
     var ep = champ('Épisode / chapitre', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 12' }));
+    var total = champ('Nombre total (facultatif)', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 24' }));
     var lien = champ('Lien (facultatif)', el('input', { type: 'url', maxlength: '500', placeholder: 'https://…' }));
     var ok = el('button', { type: 'submit', 'class': 'filtre', 'aria-pressed': 'true' }, 'Ajouter');
     f.appendChild(ok);
@@ -58,7 +59,7 @@
       ev.preventDefault();
       var t = titre.value.trim(); if (!t) return;
       var m = lire();
-      m['m' + Date.now()] = { t: t, type: type.value, s: statut.value, ep: parseInt(ep.value, 10) || 0,
+      m['m' + Date.now()] = { t: t, type: type.value, s: statut.value, ep: parseInt(ep.value, 10) || 0, total: parseInt(total.value, 10) || 0,
                               lien: lienSur(lien.value.trim()) ? lien.value.trim() : '', cat: '', d: Date.now() };
       ecrire(m); afficher();
     });
@@ -76,19 +77,21 @@
     infos.appendChild(el('p', { 'class': 'second' }, (anime ? 'Anime' : 'Manga / manhwa') + ' · ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
 
     var statut = el('select', { 'class': 'statut', 'aria-label': 'Statut' });
-    [['encours', 'En cours'], ['vu', 'Déjà vu']].forEach(function (o) {
+    [['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) {
       var op = el('option', { value: o[0] }, o[1]); if ((x.s || 'vu') === o[0]) op.selected = true; statut.appendChild(op);
     });
     statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
     var ligne = el('div', { 'class': 'compteur' });
     ligne.appendChild(statut);
-    var moins = el('button', { type: 'button', 'class': 'vu', 'aria-label': 'Épisode précédent' }, '−');
-    var plus = el('button', { type: 'button', 'class': 'vu', 'aria-label': 'Épisode suivant' }, '+');
-    moins.addEventListener('click', function () { modifier(id, function (y) { y.ep = Math.max(0, (y.ep || 0) - 1); }); });
-    plus.addEventListener('click', function () { modifier(id, function (y) { y.ep = (y.ep || 0) + 1; }); });
-    ligne.appendChild(moins);
-    ligne.appendChild(el('span', { 'class': 'num-ep' }, (anime ? 'Ép. ' : 'Ch. ') + (x.ep || 0)));
-    ligne.appendChild(plus);
+    var choix = el('select', { 'class': 'statut', 'aria-label': anime ? 'Épisode' : 'Chapitre' });
+    var courant = x.ep || 0;
+    var max = Math.max(x.total || 0, courant + (x.total ? 0 : 50), x.total ? 0 : 100);
+    for (var n = 0; n <= max; n++) {
+      var libelle = n === 0 ? (anime ? 'Pas commencé' : 'Pas commencé') : (anime ? 'Épisode ' : 'Chapitre ') + n + (x.total ? ' / ' + x.total : '');
+      var op = el('option', { value: String(n) }, libelle); if (n === courant) op.selected = true; choix.appendChild(op);
+    }
+    choix.addEventListener('change', function () { modifier(id, function (y) { y.ep = parseInt(choix.value, 10) || 0; }); });
+    ligne.appendChild(choix);
     infos.appendChild(ligne);
 
     var bas = el('div', { 'class': 'bas-carte' });
@@ -127,7 +130,7 @@
         'Votre liste est vide. Cliquez sur « Déjà vu ? » sur une carte, ou ajoutez un titre avec le formulaire ci-dessus.'));
       return;
     }
-    [['encours', 'En cours'], ['vu', 'Déjà vus']].forEach(function (g) {
+    [['encours', 'En cours'], ['vu', 'Vus']].forEach(function (g) {
       var items = ids.filter(function (id) { return (l[id].s || 'vu') === g[0]; })
                      .sort(function (a, b) { return l[b].d - l[a].d; });
       if (!items.length) return;
