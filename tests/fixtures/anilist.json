@@ -635,5 +635,126 @@
    },
    "externalLinks": []
   }
+ ],
+ "catalogue_manhwa": [
+  {
+   "id": 30,
+   "siteUrl": "https://anilist.co/anime/21",
+   "isAdult": false,
+   "format": "MANGA",
+   "countryOfOrigin": "KR",
+   "popularity": 979,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": 120,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 12,
+    "day": 20
+   },
+   "title": {
+    "romaji": "Manhwa Nouveau",
+    "english": null,
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/21.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": [
+    {
+     "site": "WEBTOON",
+     "url": "https://www.webtoons.com/en/x",
+     "type": "INFO",
+     "language": "English"
+    },
+    {
+     "site": "WEBTOON",
+     "url": "https://www.webtoons.com/fr/x",
+     "type": "INFO",
+     "language": "French"
+    },
+    {
+     "site": "Tapas",
+     "url": "https://tapas.io/series/y",
+     "type": "INFO",
+     "language": "English"
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "siteUrl": "https://anilist.co/anime/21",
+   "isAdult": false,
+   "format": "MANGA",
+   "countryOfOrigin": "KR",
+   "popularity": 979,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": 120,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 12,
+    "day": 20
+   },
+   "title": {
+    "romaji": "Manhwa Populaire",
+    "english": null,
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/21.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": [
+    {
+     "site": "WEBTOON",
+     "url": "https://www.webtoons.com/en/x",
+     "type": "INFO",
+     "language": "English"
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "siteUrl": "https://anilist.co/anime/21",
+   "isAdult": false,
+   "format": "MANGA",
+   "countryOfOrigin": "KR",
+   "popularity": 979,
+   "genres": [
+    "Action",
+    "Slice of Life"
+   ],
+   "episodes": 12,
+   "chapters": 120,
+   "volumes": null,
+   "status": "RELEASING",
+   "startDate": {
+    "year": 2026,
+    "month": 12,
+    "day": 20
+   },
+   "title": {
+    "romaji": "Manhwa Deux",
+    "english": null,
+    "native": null
+   },
+   "coverImage": {
+    "large": "https://s4.anilist.co/file/test/21.jpg",
+    "color": "#aa66cc"
+   },
+   "externalLinks": []
+  }
  ]
 }

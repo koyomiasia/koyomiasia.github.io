@@ -97,6 +97,12 @@ class TestSite(unittest.TestCase):
         manhwa = (self.dossier / "manhwa.html").read_text(encoding="utf-8")
         self.assertIn('data-type="manhwa"', manhwa)
 
+    def test_catalogue_manhwa(self):
+        cat = (self.dossier / "catalogue-manhwa.html").read_text(encoding="utf-8")
+        self.assertIn("Manhwa Nouveau", cat)
+        self.assertNotIn("Manhwa Deux", cat)
+        self.assertIn('id="recherche"', cat)
+
     def test_catalogue(self):
         cat = (self.dossier / "catalogue-anime.html").read_text(encoding="utf-8")
         self.assertIn('id="recherche"', cat)

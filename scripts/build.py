@@ -234,7 +234,8 @@ CATEGORIES = [
     ("Anime", [("index.html", "Cette semaine"), ("a-venir.html", "Prochains animes"),
                ("catalogue-anime.html", "Catalogue")]),
     ("Manga", [("manga.html", "Nouveautés au Japon")]),
-    ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français")]),
+    ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français"),
+                ("catalogue-manhwa.html", "Catalogue VF")]),
     ("Watchlist", [("watchlist.html", "Ma watchlist")]),
 ]
 CATEGORIE_GL = ("GL thaï & dramas", [("gl-dramas.html", "En ce moment")])
@@ -503,6 +504,27 @@ def encadre_lecture(plats: Plateformes) -> str:
     return f'<section class="ou-regarder"><h2>Où lire des manhwas en français ?</h2>{liens}</section>'
 
 
+def page_catalogue_manhwa(cfg, plats, medias, maj) -> str:
+    gardes = [m for m in medias if garder(m, cfg) and liens_fr(plats, m)]
+    cartes = []
+    for m in gardes:
+        an = (m.get("startDate") or {}).get("year")
+        etat = {"RELEASING": "En cours", "FINISHED": "Terminé", "HIATUS": "En pause"}.get(m.get("status"), "")
+        details = [etat, f"depuis {an}" if an else "", f'{m["chapters"]} chapitres' if m.get("chapters") else ""]
+        cartes.append(carte(plats, m, details, liens_fr(plats, m)))
+    if not cartes:
+        contenu = '<p class="vide">Catalogue indisponible pour le moment.</p>'
+    else:
+        contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
+                   + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
+                   + f'<div class="grille">{"".join(cartes[30:])}</div>')
+    return page(cfg, "catalogue-manhwa.html", "Manhwa : le catalogue en français",
+                f"{len(cartes)} manhwas qu'on peut lire légalement en français, en cours ou terminés, "
+                "classés par popularité. Cherchez un titre ou filtrez par catégorie.",
+                contenu + encadre_lecture(plats), maj,
+                titre_seo="Catalogue manhwa VF : tous les webtoons à lire en français")
+
+
 def page_catalogue(cfg, plats, medias, maj) -> str:
     gardes = [m for m in medias if garder(m, cfg)]
     cartes = []
@@ -679,11 +701,15 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
             cle = f'{sd.get("year")}-{sd.get("month") or 0:02d}'
             par_mois[cle] = par_mois.get(cle, 0) + 1
     print("  lisibles en français, par mois de début :", dict(sorted(par_mois.items(), reverse=True)))
+    print("AniList : catalogue des manhwas…")
+    cm = anilist.populaires("MANGA", max_pages=a.get("catalogue_manhwa_pages", 20), pays="KR")
+    print(f"  {len(cm)} séries, dont {sum(1 for m in cm if liens_fr(plats, m))} lisibles en français")
     print("AniList : manhwas populaires en cours…")
     mc = anilist.en_cours("MANGA", "KR", max_pages=4)
     print(f"  {len(mc)} séries")
     return {"genere_le": maintenant.isoformat(), "diffusions": diff, "anime_a_venir": av, "manga": ma,
-            "manhwa": mh, "manhwa_en_cours": mc, "catalogue_anime": cat}
+            "manhwa": mh, "manhwa_en_cours": mc, "catalogue_anime": cat,
+            "catalogue_manhwa": cm}
 
 
 def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, sortie: Path, maj: dt.datetime):
@@ -710,6 +736,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             "français, des plus récents aux plus anciens.",
             "MANGA", maj, encadre_lecture(plats), titre_seo="Nouveaux manhwas et webtoons à lire en français",
             fr_seul=True, recents_d_abord=True),
+        "catalogue-manhwa.html": page_catalogue_manhwa(cfg, plats, donnees.get("catalogue_manhwa", []), maj),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
         "watchlist.html": page(cfg, "watchlist.html", "Ma watchlist",
             "Cliquez sur « + Watchlist » sur une carte, ou ajoutez n'importe quel titre à la main : à voir, en cours (avec votre épisode) ou vu. "
