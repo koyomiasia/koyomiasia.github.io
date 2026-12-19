@@ -315,6 +315,15 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:description" content="{e(intro)}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="{e(url)}">
+<meta property="og:image" content="{e(site["url_base"])}/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#6d28d9">
 <link rel="stylesheet" href="style.css?v={version_fichiers()}">
 {script_pub}
 </head>
@@ -764,8 +773,10 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
     for nom, contenu in pages.items():
         (sortie / nom).write_text(contenu, encoding="utf-8")
-    for nom in ("style.css", "vus.js"):
-        shutil.copy(RACINE / "static" / nom, sortie / nom)
+    for fichier in (RACINE / "static").iterdir():
+        if fichier.is_file():
+            shutil.copy(fichier, sortie / fichier.name)
+    shutil.copy(RACINE / "static" / "favicon-32.png", sortie / "favicon.ico")
 
     base = cfg["site"]["url_base"]
     urls = "".join(
