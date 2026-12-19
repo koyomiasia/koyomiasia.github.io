@@ -84,7 +84,7 @@ class AniListError(RuntimeError):
     pass
 
 
-def requete(query: str, variables: dict, *, essais: int = 4, pause: float = 1.0) -> dict:
+def requete(query: str, variables: dict, *, essais: int = 4, pause: float = 2.1) -> dict:
     """Envoie une requête GraphQL et renvoie le champ `data`.
 
     Réessaie en cas de limite de débit (429) ou d'erreur serveur, en
