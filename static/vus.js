@@ -38,6 +38,21 @@
 
   // ---- Transfert vers un autre appareil (code à copier ou fichier), sans compte ----
   function encoder(l) { return 'KOYO1:' + btoa(unescape(encodeURIComponent(JSON.stringify(l)))); }
+  // Version compressée (plus courte) pour le lien de partage.
+  function b64url(bytes) { var s = ''; bytes.forEach(function (b) { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function deb64url(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); var s = atob(t), a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function compresser(l) {
+    var brut = new TextEncoder().encode(JSON.stringify(l));
+    if (!window.CompressionStream) return Promise.resolve(encoder(l));
+    return new Response(new Blob([brut]).stream().pipeThrough(new CompressionStream('deflate-raw')))
+      .arrayBuffer().then(function (buf) { return 'KOYO2:' + b64url(new Uint8Array(buf)); });
+  }
+  function decompresser(txt) {
+    return new Response(new Blob([deb64url(txt.slice(6))]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
+      .text();
+  }
   function decoder(txt) {
     txt = (txt || '').trim();
     var json = txt.indexOf('KOYO1:') === 0 ? decodeURIComponent(escape(atob(txt.slice(6).replace(/\s+/g, '')))) : txt;
@@ -60,10 +75,11 @@
   }
   var transfert = el0('details', { 'class': 'ajout' });
   transfert.innerHTML = '<summary>⇄ Transférer ma watchlist vers un autre appareil</summary>'
-    + '<p class="petit">1. Sur cet appareil, copiez le code (ou téléchargez le fichier). '
-    + '2. Sur l\u2019autre appareil, ouvrez cette page, collez le code (ou choisissez le fichier) puis « Importer ». '
+    + '<p class="petit">Le plus simple : appuyez sur « Partager le lien », envoyez-le-vous (message, e-mail…) '
+    + 'et ouvrez-le sur l\u2019autre appareil : la watchlist s\u2019importe toute seule. '
+    + 'Sinon, copiez le code ou téléchargez le fichier, puis collez-le ou choisissez-le sur l\u2019autre appareil et appuyez sur « Importer ». '
     + 'Les titres sont ajoutés à la liste existante ; pour un même titre, la version la plus récente est gardée.</p>'
-    + '<div class="boutons-transfert"><button type="button" class="filtre" data-action="copier">Copier mon code</button>'
+    + '<div class="boutons-transfert"><button type="button" class="filtre" aria-pressed="true" data-action="lien">Partager le lien</button><button type="button" class="filtre" data-action="copier">Copier mon code</button>'
     + '<button type="button" class="filtre" data-action="fichier">Télécharger le fichier</button></div>'
     + '<textarea class="code-transfert" rows="3" placeholder="Collez ici le code de votre autre appareil…" aria-label="Code de transfert"></textarea>'
     + '<div class="boutons-transfert"><button type="button" class="filtre" aria-pressed="true" data-action="importer">Importer</button>'
@@ -72,6 +88,12 @@
   zone.parentNode.insertBefore(transfert, zone);
   var zoneCode = transfert.querySelector('.code-transfert'), etat = transfert.querySelector('.etat-transfert');
   function importer(txt) {
+    txt = (txt || '').trim();
+    var m = txt.match(/#importer=(KOYO2:[\w-]+)/); if (m) txt = m[1];
+    if (txt.indexOf('KOYO2:') === 0) {
+      decompresser(txt).then(importer, function () { etat.textContent = 'Lien ou code non reconnu. Vérifiez qu\u2019il est complet.'; });
+      return;
+    }
     try {
       var nouveaux = decoder(txt), l = lire(), n = 0;
       Object.keys(nouveaux).forEach(function (id) {
@@ -83,7 +105,20 @@
   }
   transfert.addEventListener('click', function (ev) {
     var action = ev.target.dataset && ev.target.dataset.action;
-    if (action === 'copier') {
+    if (action === 'lien') {
+      compresser(lire()).then(function (code) {
+        var lien = location.origin + location.pathname + '#importer=' + code;
+        zoneCode.value = lien;
+        if (navigator.share) {
+          navigator.share({ title: 'Ma watchlist KoyomiAsia', url: lien }).catch(function () {});
+          etat.textContent = 'Choisissez où envoyer le lien, puis ouvrez-le sur l\u2019autre appareil.';
+        } else {
+          (navigator.clipboard ? navigator.clipboard.writeText(lien) : Promise.reject()).then(
+            function () { etat.textContent = 'Lien copié ! Ouvrez-le sur l\u2019autre appareil.'; },
+            function () { etat.textContent = 'Lien affiché ci-dessus : copiez-le à la main.'; });
+        }
+      });
+    } else if (action === 'copier') {
       var code = encoder(lire()); zoneCode.value = code; zoneCode.select();
       (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(
         function () { etat.textContent = 'Code copié ! Collez-le sur votre autre appareil.'; },
@@ -97,6 +132,11 @@
       importer(zoneCode.value);
     }
   });
+  if (location.hash.indexOf('#importer=') === 0) {
+    transfert.open = true;
+    importer(location.hash);
+    history.replaceState(null, '', location.pathname);
+  }
   transfert.querySelector('input[type=file]').addEventListener('change', function (ev) {
     var f = ev.target.files[0]; if (!f) return;
     var r = new FileReader(); r.onload = function () { importer(String(r.result)); }; r.readAsText(f);
