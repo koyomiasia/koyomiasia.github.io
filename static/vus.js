@@ -17,7 +17,7 @@
       if (l[id]) { delete l[id]; }
       else {
         var carte = b.closest('.carte');
-        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'avoir', ep: 0, total: parseInt(b.dataset.total, 10) || 0,
+        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'avoir', ep: 0, total: parseInt(b.dataset.total, 10) || 0, nsa: parseInt(b.dataset.saisons, 10) || 0,
                   cat: carte ? (carte.dataset.cat || '') : '', d: Date.now() };
       }
       ecrire(l);
@@ -90,12 +90,23 @@
     statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
     var ligne = el('div', { 'class': 'compteur' });
     ligne.appendChild(statut);
-    var saison = el('select', { 'class': 'statut', 'aria-label': anime ? 'Saison' : 'Tome' });
-    var sa = x.sa || 1;
-    for (var k = 1; k <= Math.max(30, sa); k++) {
-      var os = el('option', { value: String(k) }, (anime ? 'Saison ' : 'Tome ') + k); if (k === sa) os.selected = true; saison.appendChild(os);
+    var sa = x.sa || 1, saison;
+    var motSaison = anime ? 'Saison ' : 'Tome ';
+    if (x.nsa) {
+      // Nombre connu : menu de 1 à ce nombre (une seule option s'il n'y en a qu'une).
+      saison = el('select', { 'class': 'statut', 'aria-label': anime ? 'Saison' : 'Tome' });
+      for (var k = 1; k <= Math.max(x.nsa, sa); k++) {
+        var os = el('option', { value: String(k) }, motSaison + k + ' / ' + x.nsa); if (k === sa) os.selected = true; saison.appendChild(os);
+      }
+      if (x.nsa === 1) saison.disabled = true;
+    } else {
+      // Nombre inconnu : on tape le numéro.
+      saison = el('input', { 'class': 'statut num-saison', type: 'number', min: '1', max: '999', inputmode: 'numeric',
+                             value: String(sa), 'aria-label': anime ? 'Numéro de saison' : 'Numéro de tome' });
+      var lab = el('span', { 'class': 'num-ep' }, motSaison.trim());
+      ligne.appendChild(lab);
     }
-    saison.addEventListener('change', function () { modifier(id, function (y) { y.sa = parseInt(saison.value, 10) || 1; }); });
+    saison.addEventListener('change', function () { modifier(id, function (y) { y.sa = Math.max(1, parseInt(saison.value, 10) || 1); }); });
     ligne.appendChild(saison);
     var choix = el('select', { 'class': 'statut', 'aria-label': anime ? 'Épisode' : 'Chapitre' });
     var courant = x.ep || 0;

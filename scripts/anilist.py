@@ -34,6 +34,7 @@ MEDIA_FIELDS = """
   title { romaji english native }
   coverImage { large color }
   externalLinks { site url type language }
+  relations { edges { relationType node { type format } } }
 """
 
 AIRING_QUERY = """

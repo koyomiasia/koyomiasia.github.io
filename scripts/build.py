@@ -335,6 +335,25 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 """
 
 
+FORMATS_SAISON = {"TV", "TV_SHORT", "ONA"}
+
+
+def nombre_saisons(media: dict) -> int:
+    """Nombre de saisons (anime) ou de tomes (manga) quand on peut le savoir, sinon 0.
+    Anime : 1 si la fiche n'a ni suite ni saison précédente en série ; sinon inconnu."""
+    if media.get("type") == "MANGA":
+        return media.get("volumes") or 0
+    edges = (media.get("relations") or {}).get("edges")
+    if edges is None:
+        return 0
+    for ed in edges:
+        noeud = ed.get("node") or {}
+        if ed.get("relationType") in ("SEQUEL", "PREQUEL") and noeud.get("type") == "ANIME" \
+                and noeud.get("format") in FORMATS_SAISON:
+            return 0
+    return 1
+
+
 def carte(plats: Plateformes, media: dict, details: list[str], liens: list | None = None) -> str:
     principal, second = titre(media)
     img = url_sure((media.get("coverImage") or {}).get("large"))
@@ -353,6 +372,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     vu = (f'<button type="button" class="vu" data-id="{media.get("id")}" data-titre="{e(principal)}" '
           f'data-img="{e(img or "")}" data-url="{e(fiche or "")}" data-type="{genre_media}" '
           f'data-total="{media.get("episodes") or media.get("chapters") or ""}" '
+          f'data-saisons="{nombre_saisons(media) or ""}" '
           f'aria-pressed="false">+ Watchlist</button>') if media.get("id") else ""
     return f"""<article class="carte" data-cat="{e(cats)}">
   {image}

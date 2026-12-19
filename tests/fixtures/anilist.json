@@ -70,7 +70,10 @@
       "rank": 40,
       "isMediaSpoiler": false
      }
-    ]
+    ],
+    "relations": {
+     "edges": []
+    }
    }
   },
   {
@@ -189,7 +192,18 @@
      "large": "https://s4.anilist.co/file/test/4.jpg",
      "color": "#aa66cc"
     },
-    "externalLinks": []
+    "externalLinks": [],
+    "relations": {
+     "edges": [
+      {
+       "relationType": "PREQUEL",
+       "node": {
+        "type": "ANIME",
+        "format": "TV"
+       }
+      }
+     ]
+    }
    }
   },
   {
