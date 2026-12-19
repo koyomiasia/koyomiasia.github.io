@@ -225,7 +225,10 @@
       var op = el('option', { value: String(n) }, libelle); if (n === courant) op.selected = true; choix.appendChild(op);
     }
     choix.addEventListener('change', function () { modifier(id, function (y) { y.ep = parseInt(choix.value, 10) || 0; }); });
-    ligne.appendChild(choix);
+    var groupeEp = el('div', { 'class': 'groupe-saison' });
+    groupeEp.appendChild(el('span', { 'class': 'num-ep' }, anime ? 'Épisode' : 'Chapitre'));
+    groupeEp.appendChild(choix);
+    ligne.appendChild(groupeEp);
     infos.appendChild(ligne);
 
     var bas = el('div', { 'class': 'bas-carte' });
