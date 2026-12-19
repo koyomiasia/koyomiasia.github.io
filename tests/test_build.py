@@ -29,7 +29,7 @@ class TestSite(unittest.TestCase):
         self.assertNotIn("gl-dramas.html", self.semaine)
         for nom in ["index.html", "a-venir.html", "manga.html",
                     "mentions-legales.html", "confidentialite.html", "style.css",
-                    "sitemap.xml", "robots.txt", "watchlist.html", "favicon.svg", "apercu.png"]:
+                    "sitemap.xml", "robots.txt", "watchlist.html", "logo-icone.png", "apercu.png"]:
             self.assertTrue((self.dossier / nom).exists(), nom)
 
     def test_jours_et_heures_de_paris(self):

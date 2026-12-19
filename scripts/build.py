@@ -320,7 +320,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-64.png" sizes="64x64" type="image/png">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#6d28d9">
@@ -329,7 +329,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 </head>
 <body>
 <header class="entete">
-  <a class="logo" href="index.html">{e(site["nom"])}</a>
+  <a class="logo" href="index.html"><img src="logo-icone.png" width="32" height="32" alt="">{e(site["nom"])}</a>
   <nav class="categories">{nav}</nav>
 </header>
 {sous_nav}
