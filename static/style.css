@@ -79,7 +79,8 @@ footer { max-width: 1100px; margin: 3rem auto 0; padding: 1rem; font-size: .82re
 .form-ajout label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--doux); }
 .form-ajout input, .form-ajout select, .statut { font: inherit; font-size: .9rem; padding: .35rem .5rem; border-radius: 8px;
   border: 1px solid var(--bord); background: var(--fond); color: var(--texte); }
-.compteur { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-top: .2rem; }
+.compteur { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; margin-top: .3rem; }
+.groupe-saison { display: flex; align-items: center; gap: .4rem; }
 .compteur .vu { width: 1.9rem; padding: .15rem 0; text-align: center; }
 .num-ep { font-weight: 700; font-size: .9rem; min-width: 3.5rem; text-align: center; }
 .recherche { width: 100%; max-width: 480px; font: inherit; padding: .55rem .9rem; margin: .6rem 0 0;

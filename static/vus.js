@@ -198,7 +198,7 @@
     statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
     var ligne = el('div', { 'class': 'compteur' });
     ligne.appendChild(statut);
-    var sa = x.sa || 1, saison;
+    var sa = x.sa || 1, saison, groupe = el('div', { 'class': 'groupe-saison' });
     var motSaison = parSaison ? 'Saison ' : 'Tome ';
     if (x.nsa) {
       // Nombre connu : menu de 1 à ce nombre (une seule option s'il n'y en a qu'une).
@@ -212,10 +212,11 @@
       saison = el('input', { 'class': 'statut num-saison', type: 'number', min: '1', max: '999', inputmode: 'numeric',
                              value: String(sa), 'aria-label': parSaison ? 'Numéro de saison' : 'Numéro de tome' });
       var lab = el('span', { 'class': 'num-ep' }, motSaison.trim());
-      ligne.appendChild(lab);
+      groupe.appendChild(lab);
     }
     saison.addEventListener('change', function () { modifier(id, function (y) { y.sa = Math.max(1, parseInt(saison.value, 10) || 1); }); });
-    ligne.appendChild(saison);
+    groupe.appendChild(saison);
+    ligne.appendChild(groupe);
     var choix = el('select', { 'class': 'statut', 'aria-label': anime ? 'Épisode' : 'Chapitre' });
     var courant = x.ep || 0;
     var max = Math.max(x.total || 0, courant + (x.total ? 0 : 50), x.total ? 0 : 100);
