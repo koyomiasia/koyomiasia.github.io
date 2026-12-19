@@ -31,6 +31,7 @@ MEDIA_FIELDS = """
   volumes
   status
   startDate { year month day }
+  nextAiringEpisode { airingAt episode }
   title { romaji english native }
   coverImage { large color }
   externalLinks { site url type language }

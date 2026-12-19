@@ -15,9 +15,11 @@ import argparse
 import datetime as dt
 import html
 import json
+import re
 import shutil
 import sys
 import tomllib
+import unicodedata
 import urllib.parse
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -281,7 +283,7 @@ def bloc_pub(cfg: dict, emplacement: str) -> str:
 
 
 def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj: dt.datetime,
-         titre_seo: str | None = None) -> str:
+         titre_seo: str | None = None, image: str | None = None, tete: str = "") -> str:
     site = cfg["site"]
     titre_onglet = f'{titre_seo or titre_page} · {site["nom"]}'
     pub = cfg["pub"]
@@ -294,7 +296,8 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
     categories = CATEGORIES + ([CATEGORIE_GL] if avec_gl(cfg) else [])
     nav, sous_nav = "", ""
     for nom_cat, sous_pages in categories:
-        active = any(f == fichier for f, _ in sous_pages)
+        active = any(f == fichier for f, _ in sous_pages) or (
+            nom_cat == "Anime" and fichier.startswith("anime-"))
         nav += (f'<a href="{sous_pages[0][0]}"{" aria-current=true" if active else ""}>'
                 f'{e(nom_cat)}</a>')
         if active:
@@ -302,6 +305,14 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
                 f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
                 for f, t in sous_pages) + "</nav>"
     url = f'{site["url_base"]}/{"" if fichier == "index.html" else fichier}'
+    if image:
+        balises_image = (f'<meta property="og:image" content="{e(image)}">\n'
+                         '<meta name="twitter:card" content="summary">')
+    else:
+        balises_image = (f'<meta property="og:image" content="{e(site["url_base"])}/apercu.png">\n'
+                         '<meta property="og:image:width" content="1200">\n'
+                         '<meta property="og:image:height" content="630">\n'
+                         '<meta name="twitter:card" content="summary_large_image">')
     banniere = ('<img class="banniere" src="banniere.jpg" width="1120" height="500" alt="">\n  '
                 if fichier == "index.html" else "")
     return f"""<!DOCTYPE html>
@@ -318,16 +329,14 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="{e(url)}">
-<meta property="og:image" content="{e(site["url_base"])}/apercu.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+{balises_image}
 <link rel="icon" href="favicon-64.png" sizes="64x64" type="image/png">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#6d28d9">
 <link rel="stylesheet" href="style.css?v={version_fichiers()}">
 {script_pub}
+{tete}
 </head>
 <body>
 <header class="entete">
@@ -379,8 +388,11 @@ def nombre_saisons(media: dict) -> int:
     return 1
 
 
-def carte(plats: Plateformes, media: dict, details: list[str], liens: list | None = None) -> str:
+def carte(plats: Plateformes, media: dict, details: list[str], liens: list | None = None,
+          lien_fiche: bool = True) -> str:
     principal, second = titre(media)
+    page_fiche = FICHES.get(media.get("id")) if lien_fiche else None
+    titre_html = f'<a href="{e(page_fiche)}">{e(principal)}</a>' if page_fiche else e(principal)
     img = url_sure((media.get("coverImage") or {}).get("large"))
     couleur = (media.get("coverImage") or {}).get("color") or "#334"
     image = (
@@ -404,7 +416,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     return f"""<article class="carte" data-cat="{e(cats)}">
   {image}
   <div class="infos">
-    <h3>{e(principal)}</h3>
+    <h3>{titre_html}</h3>
     {f'<p class="second">{e(second)}</p>' if second else ""}
     <p class="details">{" · ".join(e(d) for d in details if d)}</p>
     {f'<p class="genres">{e(", ".join(genres))}</p>' if genres else ""}
@@ -481,6 +493,125 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
                 "Tous les nouveaux épisodes d'anime jour par jour, à l'heure française, "
                 "avec les plateformes légales où les regarder.", contenu, maj,
                 titre_seo="Calendrier anime : sorties et horaires de la semaine")
+
+
+# --------------------------------------------------------------------------
+# Une page par anime (diffusés cette semaine ou annoncés)
+# --------------------------------------------------------------------------
+FICHES: dict[int, str] = {}  # id AniList -> nom de la page, rempli par fiches_anime()
+STATUTS = {"RELEASING": "En cours de diffusion", "FINISHED": "Terminé", "NOT_YET_RELEASED": "Pas encore sorti",
+           "HIATUS": "En pause", "CANCELLED": "Annulé"}
+
+
+def slug(texte: str) -> str:
+    t = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+    return t[:60].rstrip("-") or "anime"
+
+
+def nom_fiche(media: dict) -> str:
+    return f"anime-{slug(titre(media)[0])}-{media['id']}.html"
+
+
+def fiches_anime(cfg, plats, donnees, tz, maj) -> dict[str, str]:
+    medias: dict[int, dict] = {}
+    episodes: dict[int, list] = {}
+    for d in donnees["diffusions"]:
+        m = d.get("media")
+        if not garder(m, cfg) or not m.get("id"):
+            continue
+        medias.setdefault(m["id"], m)
+        episodes.setdefault(m["id"], []).append((dt.datetime.fromtimestamp(d["airingAt"], tz), d["episode"]))
+    for m in donnees.get("anime_a_venir", []):
+        if garder(m, cfg) and m.get("id") and m.get("format") != "MUSIC":
+            medias.setdefault(m["id"], m)
+    FICHES.clear()
+    FICHES.update({i: nom_fiche(m) for i, m in medias.items()})
+    return {FICHES[i]: fiche_anime(cfg, plats, m, sorted(episodes.get(i, [])), tz, maj)
+            for i, m in medias.items()}
+
+
+def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime) -> str:
+    principal, second = titre(m)
+    total = m.get("episodes")
+    prochain = next(((q, n) for q, n in eps if q >= maj), None)
+    nae = m.get("nextAiringEpisode") or {}
+    if not prochain and nae.get("airingAt"):
+        q = dt.datetime.fromtimestamp(nae["airingAt"], tz)
+        if q >= maj:
+            prochain = (q, nae.get("episode"))
+    _, debut_txt = date_floue(m.get("startDate"))
+    fmt = FORMATS.get(m.get("format"), "")
+    statut = STATUTS.get(m.get("status"), "")
+
+    blocs = []
+    if prochain:
+        q, n = prochain
+        ep = f"Épisode {n}" + (f" sur {total}" if total else "") if n else "Prochain épisode"
+        blocs.append(
+            f'<section class="prochain"><h2>Prochain épisode</h2><p class="gros">{e(ep)}</p>'
+            f'<p>{e(date_fr(q.date()).capitalize())} à <strong>{q:%H:%M}</strong> (heure de Paris)</p></section>')
+    elif m.get("status") == "NOT_YET_RELEASED":
+        blocs.append(
+            f'<section class="prochain"><h2>Date de sortie au Japon</h2><p class="gros">{e(debut_txt.capitalize())}</p>'
+            "<p>L'heure exacte sera ajoutée dès qu'elle sera connue.</p></section>")
+
+    texte = []
+    if prochain:
+        q = prochain[0]
+        texte.append(f"Les nouveaux épisodes de {principal} sortent au Japon le {JOURS[q.weekday()]} "
+                     f"vers {q:%H:%M}, heure de Paris.")
+        texte.append("La VOSTFR arrive en général le jour même ou quelques heures plus tard sur les "
+                     "plateformes légales. La VF, quand elle existe, sort plusieurs semaines après.")
+    liens = plats.depuis_anilist(m)
+    if not liens:
+        texte.append("Aucune plateforme légale n'est encore indiquée pour cette série. "
+                     "Cette page sera mise à jour automatiquement dès qu'une diffusion sera annoncée.")
+    if texte:
+        blocs.append(f'<p class="texte-fiche">{e(" ".join(texte))}</p>')
+
+    details = [fmt, statut, f"{total} épisodes" if total else "", f"Début : {debut_txt}",
+               PAYS.get(m.get("countryOfOrigin"), "")]
+    blocs.insert(0, f'<div class="grille fiche-carte">{carte(plats, m, details, liens, lien_fiche=False)}</div>')
+
+    if eps:
+        lignes = "".join(
+            f'<tr{" class=passe" if q < maj else ""}><td>Épisode {n}</td>'
+            f'<td>{e(date_fr(q.date()).capitalize())}</td><td>{q:%H:%M}</td></tr>' for q, n in eps)
+        blocs.append(
+            '<section><h2>Épisodes de la semaine</h2><table class="episodes"><thead><tr><th>Épisode</th>'
+            f'<th>Date</th><th>Heure (Paris)</th></tr></thead><tbody>{lignes}</tbody></table></section>')
+    blocs.append('<p class="retour"><a href="index.html">← Toutes les sorties de la semaine</a> · '
+                 '<a href="a-venir.html">Prochains animes</a></p>')
+
+    img = url_sure((m.get("coverImage") or {}).get("large"))
+    donnees_ld = {"@context": "https://schema.org", "@type": "TVSeries", "name": principal,
+                  "genre": [GENRES.get(g, g) for g in (m.get("genres") or [])], "inLanguage": "ja"}
+    if second:
+        donnees_ld["alternateName"] = second
+    if img:
+        donnees_ld["image"] = img
+    if total:
+        donnees_ld["numberOfEpisodes"] = total
+    d0, _ = date_floue(m.get("startDate"))
+    sd = m.get("startDate") or {}
+    if d0 and sd.get("month") and sd.get("day"):
+        donnees_ld["startDate"] = d0.isoformat()
+    ld = json.dumps(donnees_ld, ensure_ascii=False).replace("</", "<\\/")
+    tete = f'<script type="application/ld+json">{ld}</script>'
+
+    if prochain or eps:
+        titre_page = f"{principal} : date et heure de sortie des épisodes"
+        intro = (f"Quand sort le prochain épisode de {principal} ? Date et heure de diffusion en France "
+                 "(heure de Paris) et plateformes légales pour le regarder en VOSTFR.")
+        titre_seo = f"{principal} : heure de sortie de l'épisode en France"
+    else:
+        titre_page = f"{principal} : date de sortie"
+        intro = (f"Date de sortie de l'anime {principal} ({debut_txt}) et plateformes légales pour le "
+                 "regarder en France.")
+        titre_seo = f"{principal} : date de sortie de l'anime"
+    return page(cfg, FICHES[m["id"]], titre_page, intro, "".join(blocs), maj, titre_seo,
+                image=img, tete=tete)
 
 
 def liens_fr(plats: Plateformes, media: dict) -> list:
@@ -741,6 +872,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         shutil.rmtree(sortie)
     sortie.mkdir(parents=True)
     tz = ZoneInfo(cfg["site"]["fuseau"])
+    fiches = fiches_anime(cfg, plats, donnees, tz, maj)
     pages = {
         "index.html": page_semaine(cfg, plats, donnees, tz, maj),
         "a-venir.html": page_liste(
@@ -773,6 +905,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
     }
     if avec_gl(cfg):
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
+    pages.update(fiches)
     for nom, contenu in pages.items():
         (sortie / nom).write_text(contenu, encoding="utf-8")
     for fichier in (RACINE / "static").iterdir():

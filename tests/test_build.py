@@ -114,6 +114,21 @@ class TestSite(unittest.TestCase):
         self.assertIn("n° 2", cat)
         self.assertIn("catalogue-anime.html", self.semaine)
 
+    def test_fiches_anime(self):
+        gamma = self.dossier / "anime-serie-test-gamma-4.html"
+        self.assertTrue(gamma.exists())
+        html_g = gamma.read_text(encoding="utf-8")
+        self.assertIn("date et heure de sortie des épisodes", html_g)
+        self.assertIn("heure de Paris", html_g)
+        self.assertIn('"@type": "TVSeries"', html_g)
+        self.assertIn('href="anime-serie-test-gamma-4.html"', self.semaine)
+        self.assertFalse(list(self.dossier.glob("anime-serie-adulte-*")))
+        self.assertFalse(list(self.dossier.glob("anime-serie-hors-pays-*")))
+        self.assertTrue((self.dossier / "anime-nouvel-anime-janvier-10.html").exists())
+        plan = (self.dossier / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn("anime-serie-test-gamma-4.html", plan)
+        self.assertIn("&lt;b&gt;Beta&lt;/b&gt;", (self.dossier / "anime-serie-test-b-beta-b-2.html").read_text(encoding="utf-8"))
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)
