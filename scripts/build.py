@@ -652,7 +652,9 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         "deja-vus.html": page(cfg, "deja-vus.html", "Mes animes, mangas et manhwas déjà vus",
             "Cochez « Déjà vu ? » sur n'importe quelle carte du site pour la retrouver ici. "
             "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé.",
-            '<div id="liste-vus"><p class="vide">Chargement…</p></div>', maj),
+            '<div id="liste-vus" data-categories="' + e(json.dumps(
+                [[c, n] for c, n, _, _ in CATEGORIES_ANIME], ensure_ascii=False)) + '">'
+            '<p class="vide">Chargement…</p></div>', maj),
         "mentions-legales.html": mentions(cfg, maj),
         "confidentialite.html": confidentialite(cfg, maj),
     }

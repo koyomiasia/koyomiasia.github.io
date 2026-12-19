@@ -15,7 +15,11 @@
     b.addEventListener('click', function () {
       var l = lire(), id = b.dataset.id;
       if (l[id]) { delete l[id]; }
-      else { l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, d: Date.now() }; }
+      else {
+        var carte = b.closest('.carte');
+        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type,
+                  cat: carte ? (carte.dataset.cat || '') : '', d: Date.now() };
+      }
       ecrire(l);
       document.querySelectorAll('button.vu[data-id="' + id + '"]').forEach(function (x) { majBouton(x, !!l[id]); });
     });
@@ -23,6 +27,9 @@
 
   var zone = document.getElementById('liste-vus');
   if (!zone) return;
+  var CATEGORIES = [];
+  try { CATEGORIES = JSON.parse(zone.dataset.categories || '[]'); } catch (e) {}
+  var filtreActif = '';
   function el(tag, attrs, texte) {
     var n = document.createElement(tag);
     for (var k in attrs) n.setAttribute(k, attrs[k]);
@@ -32,6 +39,22 @@
   function afficher() {
     var l = lire(), ids = Object.keys(l);
     zone.textContent = '';
+    // Boutons de catégories, seulement celles présentes dans la liste.
+    var presentes = {};
+    ids.forEach(function (id) { (l[id].cat || '').split(' ').forEach(function (c) { if (c) presentes[c] = 1; }); });
+    if (!presentes[filtreActif]) filtreActif = '';
+    var dispo = CATEGORIES.filter(function (c) { return presentes[c[0]]; });
+    if (dispo.length) {
+      zone.appendChild(el('p', { 'class': 'titre-filtres' }, 'Catégories'));
+      var barre = el('div', { 'class': 'filtres', role: 'group', 'aria-label': 'Filtrer par catégorie' });
+      [['', 'Tous']].concat(dispo).forEach(function (c) {
+        var b = el('button', { type: 'button', 'class': 'filtre', 'aria-pressed': c[0] === filtreActif ? 'true' : 'false' }, c[1]);
+        b.addEventListener('click', function () { filtreActif = c[0]; afficher(); });
+        barre.appendChild(b);
+      });
+      zone.appendChild(barre);
+    }
+    if (filtreActif) ids = ids.filter(function (id) { return (' ' + (l[id].cat || '') + ' ').indexOf(' ' + filtreActif + ' ') >= 0; });
     if (!ids.length) {
       zone.appendChild(el('p', { 'class': 'vide' },
         'Votre liste est vide. Cliquez sur « Déjà vu ? » sur une carte pour l\'ajouter ici.'));
