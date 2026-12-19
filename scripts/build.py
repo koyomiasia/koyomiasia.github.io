@@ -650,7 +650,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             fr_seul=True, recents_d_abord=True),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
         "deja-vus.html": page(cfg, "deja-vus.html", "Mes animes, mangas et manhwas déjà vus",
-            "Cochez « Déjà vu ? » sur n'importe quelle carte du site pour la retrouver ici. "
+            "Cochez « Déjà vu ? » sur une carte, ou ajoutez n'importe quel titre à la main, avec votre épisode en cours. "
             "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé.",
             '<div id="liste-vus" data-categories="' + e(json.dumps(
                 [[c, n] for c, n, _, _ in CATEGORIES_ANIME], ensure_ascii=False)) + '">'

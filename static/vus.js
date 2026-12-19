@@ -17,7 +17,7 @@
       if (l[id]) { delete l[id]; }
       else {
         var carte = b.closest('.carte');
-        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type,
+        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'vu', ep: 0,
                   cat: carte ? (carte.dataset.cat || '') : '', d: Date.now() };
       }
       ecrire(l);
@@ -36,10 +36,77 @@
     if (texte) n.textContent = texte;
     return n;
   }
+  function modifier(id, f) { var m = lire(); if (m[id]) { f(m[id]); ecrire(m); } afficher(); }
+  function lienSur(u) { return /^https?:\/\//i.test(u || ''); }
+
+  // Formulaire pour ajouter un titre absent du site (rien n'est envoyé : tout reste ici).
+  function formulaire() {
+    var det = el('details', { 'class': 'ajout' });
+    det.appendChild(el('summary', {}, '+ Ajouter un titre qui n\'est pas sur le site'));
+    var f = el('form', { 'class': 'form-ajout' });
+    function champ(lab, input) { var l = el('label', {}, lab); l.appendChild(input); f.appendChild(l); return input; }
+    var titre = champ('Titre', el('input', { type: 'text', required: '', maxlength: '120', placeholder: 'ex. Frieren' }));
+    var type = champ('Type', el('select', {}));
+    [['anime', 'Anime'], ['manga', 'Manga / manhwa']].forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); type.appendChild(op); });
+    var statut = champ('Statut', el('select', {}));
+    [['encours', 'En cours'], ['vu', 'Déjà vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
+    var ep = champ('Épisode / chapitre', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 12' }));
+    var lien = champ('Lien (facultatif)', el('input', { type: 'url', maxlength: '500', placeholder: 'https://…' }));
+    var ok = el('button', { type: 'submit', 'class': 'filtre', 'aria-pressed': 'true' }, 'Ajouter');
+    f.appendChild(ok);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var t = titre.value.trim(); if (!t) return;
+      var m = lire();
+      m['m' + Date.now()] = { t: t, type: type.value, s: statut.value, ep: parseInt(ep.value, 10) || 0,
+                              lien: lienSur(lien.value.trim()) ? lien.value.trim() : '', cat: '', d: Date.now() };
+      ecrire(m); afficher();
+    });
+    det.appendChild(f);
+    return det;
+  }
+
+  function carteListe(id, x) {
+    var art = el('article', { 'class': 'carte' });
+    if (/^https:\/\//.test(x.img || '')) art.appendChild(el('img', { src: x.img, alt: '', loading: 'lazy', width: '90', height: '128' }));
+    else art.appendChild(el('div', { 'class': 'sans-image' }, (x.t || '?').charAt(0).toUpperCase()));
+    var infos = el('div', { 'class': 'infos' });
+    infos.appendChild(el('h3', {}, x.t));
+    var anime = (x.type || 'anime') === 'anime';
+    infos.appendChild(el('p', { 'class': 'second' }, (anime ? 'Anime' : 'Manga / manhwa') + ' · ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
+
+    var statut = el('select', { 'class': 'statut', 'aria-label': 'Statut' });
+    [['encours', 'En cours'], ['vu', 'Déjà vu']].forEach(function (o) {
+      var op = el('option', { value: o[0] }, o[1]); if ((x.s || 'vu') === o[0]) op.selected = true; statut.appendChild(op);
+    });
+    statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
+    var ligne = el('div', { 'class': 'compteur' });
+    ligne.appendChild(statut);
+    var moins = el('button', { type: 'button', 'class': 'vu', 'aria-label': 'Épisode précédent' }, '−');
+    var plus = el('button', { type: 'button', 'class': 'vu', 'aria-label': 'Épisode suivant' }, '+');
+    moins.addEventListener('click', function () { modifier(id, function (y) { y.ep = Math.max(0, (y.ep || 0) - 1); }); });
+    plus.addEventListener('click', function () { modifier(id, function (y) { y.ep = (y.ep || 0) + 1; }); });
+    ligne.appendChild(moins);
+    ligne.appendChild(el('span', { 'class': 'num-ep' }, (anime ? 'Ép. ' : 'Ch. ') + (x.ep || 0)));
+    ligne.appendChild(plus);
+    infos.appendChild(ligne);
+
+    var bas = el('div', { 'class': 'bas-carte' });
+    if (lienSur(x.lien)) bas.appendChild(el('a', { 'class': 'fiche', href: x.lien, rel: 'noopener nofollow', target: '_blank' }, 'Mon lien'));
+    if (/^https:\/\//.test(x.url || '')) bas.appendChild(el('a', { 'class': 'fiche', href: x.url, rel: 'noopener', target: '_blank' }, 'Fiche AniList'));
+    var retirer = el('button', { type: 'button', 'class': 'vu' }, 'Retirer');
+    retirer.addEventListener('click', function () { var m = lire(); delete m[id]; ecrire(m); afficher(); });
+    bas.appendChild(retirer);
+    infos.appendChild(bas); art.appendChild(infos);
+    return art;
+  }
+
   function afficher() {
     var l = lire(), ids = Object.keys(l);
+    var ouvert = zone.querySelector('details.ajout') && zone.querySelector('details.ajout').open;
     zone.textContent = '';
-    // Boutons de catégories, seulement celles présentes dans la liste.
+    var form = formulaire(); if (ouvert && !ids.length) form.open = true;
+    zone.appendChild(form);
     var presentes = {};
     ids.forEach(function (id) { (l[id].cat || '').split(' ').forEach(function (c) { if (c) presentes[c] = 1; }); });
     if (!presentes[filtreActif]) filtreActif = '';
@@ -57,29 +124,16 @@
     if (filtreActif) ids = ids.filter(function (id) { return (' ' + (l[id].cat || '') + ' ').indexOf(' ' + filtreActif + ' ') >= 0; });
     if (!ids.length) {
       zone.appendChild(el('p', { 'class': 'vide' },
-        'Votre liste est vide. Cliquez sur « Déjà vu ? » sur une carte pour l\'ajouter ici.'));
+        'Votre liste est vide. Cliquez sur « Déjà vu ? » sur une carte, ou ajoutez un titre avec le formulaire ci-dessus.'));
       return;
     }
-    [['anime', 'Animes'], ['manga', 'Mangas et manhwas']].forEach(function (g) {
-      var items = ids.filter(function (id) { return (l[id].type || 'anime') === g[0]; })
+    [['encours', 'En cours'], ['vu', 'Déjà vus']].forEach(function (g) {
+      var items = ids.filter(function (id) { return (l[id].s || 'vu') === g[0]; })
                      .sort(function (a, b) { return l[b].d - l[a].d; });
       if (!items.length) return;
       var sec = el('section'); sec.appendChild(el('h2', {}, g[1] + ' (' + items.length + ')'));
       var grille = el('div', { 'class': 'grille' });
-      items.forEach(function (id) {
-        var x = l[id], art = el('article', { 'class': 'carte' });
-        if (/^https:\/\//.test(x.img || '')) art.appendChild(el('img', { src: x.img, alt: '', loading: 'lazy', width: '90', height: '128' }));
-        else art.appendChild(el('div', { 'class': 'sans-image' }));
-        var infos = el('div', { 'class': 'infos' });
-        infos.appendChild(el('h3', {}, x.t));
-        infos.appendChild(el('p', { 'class': 'second' }, 'Ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
-        var bas = el('div', { 'class': 'bas-carte' });
-        var retirer = el('button', { type: 'button', 'class': 'vu', 'aria-pressed': 'true' }, 'Retirer');
-        retirer.addEventListener('click', function () { var m = lire(); delete m[id]; ecrire(m); afficher(); });
-        bas.appendChild(retirer);
-        if (/^https:\/\//.test(x.url || '')) bas.appendChild(el('a', { 'class': 'fiche', href: x.url, rel: 'noopener', target: '_blank' }, 'Fiche AniList'));
-        infos.appendChild(bas); art.appendChild(infos); grille.appendChild(art);
-      });
+      items.forEach(function (id) { grille.appendChild(carteListe(id, l[id])); });
       sec.appendChild(grille); zone.appendChild(sec);
     });
   }
