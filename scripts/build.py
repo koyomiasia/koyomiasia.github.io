@@ -233,7 +233,7 @@ CATEGORIES = [
                ("catalogue-anime.html", "Catalogue")]),
     ("Manga", [("manga.html", "Nouveautés au Japon")]),
     ("Manhwa", [("manhwa.html", "Nouveautés en français"), ("manhwa-en-cours.html", "Populaires en français")]),
-    ("Déjà vus", [("deja-vus.html", "Ma liste")]),
+    ("Watchlist", [("watchlist.html", "Ma watchlist")]),
 ]
 CATEGORIE_GL = ("GL thaï & dramas", [("gl-dramas.html", "En ce moment")])
 
@@ -351,7 +351,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
     vu = (f'<button type="button" class="vu" data-id="{media.get("id")}" data-titre="{e(principal)}" '
           f'data-img="{e(img or "")}" data-url="{e(fiche or "")}" data-type="{genre_media}" '
           f'data-total="{media.get("episodes") or media.get("chapters") or ""}" '
-          f'aria-pressed="false">Déjà vu ?</button>') if media.get("id") else ""
+          f'aria-pressed="false">+ Watchlist</button>') if media.get("id") else ""
     return f"""<article class="carte" data-cat="{e(cats)}">
   {image}
   <div class="infos">
@@ -610,7 +610,7 @@ légales. Certains liens sont des liens d'affiliation.</p>""", maj)
 def confidentialite(cfg, maj) -> str:
     return page_texte(cfg, "confidentialite.html", "Confidentialité et cookies", """
 <p>Ce site ne crée pas de compte et ne collecte aucune donnée personnelle de lui-même.</p>
-<p>La liste « Déjà vus » est enregistrée uniquement dans votre navigateur (stockage local).
+<p>La watchlist est enregistrée uniquement dans votre navigateur (stockage local).
 Elle n'est jamais envoyée à nos serveurs ni à personne d'autre. Vider les données du site
 dans votre navigateur l'efface.</p>
 <p>Si de la publicité est affichée, notre régie publicitaire (par exemple Google AdSense)
@@ -689,8 +689,8 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             "MANGA", maj, encadre_lecture(plats), titre_seo="Nouveaux manhwas et webtoons à lire en français",
             fr_seul=True, recents_d_abord=True),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
-        "deja-vus.html": page(cfg, "deja-vus.html", "Mes animes, mangas et manhwas déjà vus",
-            "Cochez « Déjà vu ? » sur une carte, ou ajoutez n'importe quel titre à la main, avec votre épisode en cours. "
+        "watchlist.html": page(cfg, "watchlist.html", "Ma watchlist",
+            "Cliquez sur « + Watchlist » sur une carte, ou ajoutez n'importe quel titre à la main : à voir, en cours (avec votre épisode) ou vu. "
             "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé.",
             '<div id="liste-vus" data-categories="' + e(json.dumps(
                 [[c, n] for c, n, _, _ in CATEGORIES_ANIME], ensure_ascii=False)) + '">'

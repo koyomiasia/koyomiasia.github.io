@@ -29,7 +29,7 @@ class TestSite(unittest.TestCase):
         self.assertNotIn("gl-dramas.html", self.semaine)
         for nom in ["index.html", "a-venir.html", "manga.html",
                     "mentions-legales.html", "confidentialite.html", "style.css",
-                    "sitemap.xml", "robots.txt", "deja-vus.html"]:
+                    "sitemap.xml", "robots.txt", "watchlist.html"]:
             self.assertTrue((self.dossier / nom).exists(), nom)
 
     def test_jours_et_heures_de_paris(self):
@@ -88,7 +88,7 @@ class TestSite(unittest.TestCase):
         self.assertIn('class="vu" data-id="1"', self.semaine)
         self.assertIn('data-type="anime"', self.semaine)
         self.assertIn('vus.js', self.semaine)
-        self.assertTrue((self.dossier / "deja-vus.html").exists())
+        self.assertTrue((self.dossier / "watchlist.html").exists())
         self.assertTrue((self.dossier / "vus.js").exists())
         manga = (self.dossier / "manga.html").read_text(encoding="utf-8")
         self.assertIn('data-type="manga"', manga)

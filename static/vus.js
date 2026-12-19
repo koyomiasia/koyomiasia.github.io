@@ -1,4 +1,4 @@
-// « Déjà vus » : liste gardée uniquement dans le navigateur du visiteur (localStorage).
+// Watchlist : liste gardée uniquement dans le navigateur du visiteur (localStorage).
 (function () {
   var CLE = 'koyomiasia-deja-vus';
   function lire() { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } }
@@ -6,7 +6,7 @@
 
   function majBouton(b, vu) {
     b.setAttribute('aria-pressed', vu ? 'true' : 'false');
-    b.textContent = vu ? '✓ Déjà vu' : 'Déjà vu ?';
+    b.textContent = vu ? '✓ Dans ma watchlist' : '+ Watchlist';
   }
 
   var liste = lire();
@@ -17,7 +17,7 @@
       if (l[id]) { delete l[id]; }
       else {
         var carte = b.closest('.carte');
-        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'vu', ep: 0, total: parseInt(b.dataset.total, 10) || 0,
+        l[id] = { t: b.dataset.titre, img: b.dataset.img, url: b.dataset.url, type: b.dataset.type, s: 'avoir', ep: 0, total: parseInt(b.dataset.total, 10) || 0,
                   cat: carte ? (carte.dataset.cat || '') : '', d: Date.now() };
       }
       ecrire(l);
@@ -49,7 +49,7 @@
     var type = champ('Type', el('select', {}));
     [['anime', 'Anime'], ['manga', 'Manga / manhwa']].forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); type.appendChild(op); });
     var statut = champ('Statut', el('select', {}));
-    [['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
+    [['avoir', 'À voir'], ['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
     var ep = champ('Épisode / chapitre', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 12' }));
     var total = champ('Nombre total (facultatif)', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 24' }));
     var lien = champ('Lien (facultatif)', el('input', { type: 'url', maxlength: '500', placeholder: 'https://…' }));
@@ -77,7 +77,7 @@
     infos.appendChild(el('p', { 'class': 'second' }, (anime ? 'Anime' : 'Manga / manhwa') + ' · ajouté le ' + new Date(x.d).toLocaleDateString('fr-FR')));
 
     var statut = el('select', { 'class': 'statut', 'aria-label': 'Statut' });
-    [['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) {
+    [['avoir', 'À voir'], ['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) {
       var op = el('option', { value: o[0] }, o[1]); if ((x.s || 'vu') === o[0]) op.selected = true; statut.appendChild(op);
     });
     statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
@@ -127,10 +127,10 @@
     if (filtreActif) ids = ids.filter(function (id) { return (' ' + (l[id].cat || '') + ' ').indexOf(' ' + filtreActif + ' ') >= 0; });
     if (!ids.length) {
       zone.appendChild(el('p', { 'class': 'vide' },
-        'Votre liste est vide. Cliquez sur « Déjà vu ? » sur une carte, ou ajoutez un titre avec le formulaire ci-dessus.'));
+        'Votre watchlist est vide. Cliquez sur « + Watchlist » sur une carte, ou ajoutez un titre avec le formulaire ci-dessus.'));
       return;
     }
-    [['encours', 'En cours'], ['vu', 'Vus']].forEach(function (g) {
+    [['encours', 'En cours'], ['avoir', 'À voir'], ['vu', 'Vus']].forEach(function (g) {
       var items = ids.filter(function (id) { return (l[id].s || 'vu') === g[0]; })
                      .sort(function (a, b) { return l[b].d - l[a].d; });
       if (!items.length) return;
