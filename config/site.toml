@@ -3,7 +3,7 @@
 [site]
 nom = "KoyomiAsia"
 description = "KoyomiAsia, le calendrier des sorties anime et manga à l'heure française, avec les plateformes légales pour regarder."
-url_base = "https://koyomiasia.github.io"   # Adresse finale du site, sans / à la fin
+url_base = "https://koyomiasia.fr"   # Adresse finale du site, sans / à la fin
 fuseau = "Europe/Paris"
 editeur = "Trinity5FD"                # Nom ou pseudo affiché dans les mentions légales
 contact = "KoyomiAsia@gmail.com"
