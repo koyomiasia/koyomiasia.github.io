@@ -362,6 +362,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#6d28d9">
 <link rel="stylesheet" href="style.css?v={version_fichiers()}">
+<script>try{{if(localStorage.getItem('koyomiasia-desc:'+location.pathname)==='0')document.documentElement.classList.add('sans-desc')}}catch(e){{}}</script>
 {script_pub}
 {tete}
 </head>
@@ -373,7 +374,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 {sous_nav}
 <main>
   {banniere}<h1>{e(titre_page)}</h1>
-  <p class="intro">{e(intro)}</p>
+  {f'<p class="intro">{e(intro)}</p><button type="button" class="bascule-desc" aria-expanded="true">Masquer la description</button>' if intro else ""}
   {bloc_pub(cfg, "haut")}
   {contenu}
   {bloc_pub(cfg, "bas")}

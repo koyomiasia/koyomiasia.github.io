@@ -296,3 +296,22 @@
   }
   afficher();
 })();
+
+// Description de la page (intro + encadré) : masquable, choix mémorisé par page.
+(function () {
+  var bouton = document.querySelector('.bascule-desc');
+  if (!bouton) return;
+  var cle = 'koyomiasia-desc:' + location.pathname;
+  var racine = document.documentElement;
+  function maj() {
+    var cache = racine.classList.contains('sans-desc');
+    bouton.textContent = cache ? 'Afficher la description' : 'Masquer la description';
+    bouton.setAttribute('aria-expanded', cache ? 'false' : 'true');
+  }
+  bouton.addEventListener('click', function () {
+    var cache = racine.classList.toggle('sans-desc');
+    try { if (cache) localStorage.setItem(cle, '0'); else localStorage.removeItem(cle); } catch (e) {}
+    maj();
+  });
+  maj();
+})();
