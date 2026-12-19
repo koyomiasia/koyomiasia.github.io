@@ -51,6 +51,7 @@
     var statut = champ('Statut', el('select', {}));
     [['avoir', 'À voir'], ['encours', 'En cours'], ['vu', 'Vu']].forEach(function (o) { statut.appendChild(el('option', { value: o[0] }, o[1])); });
     var ep = champ('Épisode / chapitre', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 12' }));
+    var saisonF = champ('Saison / tome', el('input', { type: 'number', min: '1', max: '999', inputmode: 'numeric', placeholder: 'ex. 2' }));
     var total = champ('Nombre total (facultatif)', el('input', { type: 'number', min: '0', max: '99999', inputmode: 'numeric', placeholder: 'ex. 24' }));
     var lien = champ('Lien (facultatif)', el('input', { type: 'url', maxlength: '500', placeholder: 'https://…' }));
     var ok = el('button', { type: 'submit', 'class': 'filtre', 'aria-pressed': 'true' }, 'Ajouter');
@@ -59,7 +60,7 @@
       ev.preventDefault();
       var t = titre.value.trim(); if (!t) return;
       var m = lire();
-      m['m' + Date.now()] = { t: t, type: type.value, s: statut.value, ep: parseInt(ep.value, 10) || 0, total: parseInt(total.value, 10) || 0,
+      m['m' + Date.now()] = { t: t, type: type.value, s: statut.value, ep: parseInt(ep.value, 10) || 0, total: parseInt(total.value, 10) || 0, sa: parseInt(saisonF.value, 10) || 1,
                               lien: lienSur(lien.value.trim()) ? lien.value.trim() : '', cat: '', d: Date.now() };
       ecrire(m); afficher();
     });
@@ -83,6 +84,13 @@
     statut.addEventListener('change', function () { modifier(id, function (y) { y.s = statut.value; }); });
     var ligne = el('div', { 'class': 'compteur' });
     ligne.appendChild(statut);
+    var saison = el('select', { 'class': 'statut', 'aria-label': anime ? 'Saison' : 'Tome' });
+    var sa = x.sa || 1;
+    for (var k = 1; k <= Math.max(30, sa); k++) {
+      var os = el('option', { value: String(k) }, (anime ? 'Saison ' : 'Tome ') + k); if (k === sa) os.selected = true; saison.appendChild(os);
+    }
+    saison.addEventListener('change', function () { modifier(id, function (y) { y.sa = parseInt(saison.value, 10) || 1; }); });
+    ligne.appendChild(saison);
     var choix = el('select', { 'class': 'statut', 'aria-label': anime ? 'Épisode' : 'Chapitre' });
     var courant = x.ep || 0;
     var max = Math.max(x.total || 0, courant + (x.total ? 0 : 50), x.total ? 0 : 100);
