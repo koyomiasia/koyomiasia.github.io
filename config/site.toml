@@ -10,6 +10,8 @@ contact = "KoyomiAsia@gmail.com"
 formulaire_avis = "https://docs.google.com/forms/d/e/1FAIpQLSeAABRQUv2v1bTznhrrxOuXrzXYCzbda6mbnGK5m7WFNejS6Q/viewform"   # Google Form des suggestions                           # Adresse de contact affichée dans les mentions légales
 
 [stats]
+# Code de validation Google Search Console (balise meta google-site-verification)
+google_verification = "FvIVM1rhq5h0gHei49bnELLxoMvM2ntjMQBh0HU1pII"
 # Compteur de visites GoatCounter (sans cookies). Mettre le code choisi à
 # l'inscription sur goatcounter.com (ex. "koyomiasia"), vide = désactivé.
 goatcounter = ""

@@ -317,6 +317,9 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
         )
     categories = [(n, sp[:1] + PAGE_SAISON + sp[1:] if n == "Anime" else sp) for n, sp in CATEGORIES]
     categories += [CATEGORIE_GL] if avec_gl(cfg) else []
+    code_gv = (cfg.get("stats") or {}).get("google_verification", "")
+    if code_gv and fichier == "index.html":
+        script_pub += f'<meta name="google-site-verification" content="{e(code_gv)}">'
     code_gc = (cfg.get("stats") or {}).get("goatcounter", "")
     if code_gc and re.fullmatch(r"[a-z0-9-]+", code_gc):
         script_pub += (f'<script data-goatcounter="https://{code_gc}.goatcounter.com/count" '
