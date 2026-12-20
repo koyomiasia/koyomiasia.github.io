@@ -145,7 +145,7 @@ class TestSite(unittest.TestCase):
         gamma = (self.dossier / "anime-serie-test-gamma-4.html").read_text(encoding="utf-8")
         self.assertIn("calendar.google.com/calendar/render?cid=webcal%3A%2F%2F", gamma)
         self.assertNotIn(".ics", (self.dossier / "sitemap.xml").read_text(encoding="utf-8"))
-        self.assertNotIn("goatcounter", self.semaine)
+        self.assertIn("https://koyomiasia.goatcounter.com/count", self.semaine)
 
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")

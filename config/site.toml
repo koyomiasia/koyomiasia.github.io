@@ -14,7 +14,7 @@ formulaire_avis = "https://docs.google.com/forms/d/e/1FAIpQLSeAABRQUv2v1bTznhrrx
 google_verification = "FvIVM1rhq5h0gHei49bnELLxoMvM2ntjMQBh0HU1pII"
 # Compteur de visites GoatCounter (sans cookies). Mettre le code choisi à
 # l'inscription sur goatcounter.com (ex. "koyomiasia"), vide = désactivé.
-goatcounter = ""
+goatcounter = "koyomiasia"
 
 [sections]
 # Section GL thaï / dramas : désactivée pour l'instant. Mettre true pour l'afficher.
