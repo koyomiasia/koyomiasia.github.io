@@ -303,8 +303,20 @@
   if (!bouton) return;
   var cle = 'koyomiasia-desc:' + location.pathname;
   var racine = document.documentElement;
+  // Quand la description est cachée, la barre de recherche se place à côté du bouton.
+  var ligne = document.createElement('div');
+  ligne.className = 'ligne-desc';
+  bouton.parentNode.insertBefore(ligne, bouton);
+  ligne.appendChild(bouton);
+  var recherche = document.getElementById('recherche');
+  var repere = document.createComment('recherche');
+  if (recherche) recherche.parentNode.insertBefore(repere, recherche);
   function maj() {
     var cache = racine.classList.contains('sans-desc');
+    if (recherche) {
+      if (cache) ligne.appendChild(recherche);
+      else if (repere.parentNode) repere.parentNode.insertBefore(recherche, repere);
+    }
     bouton.textContent = cache ? 'Afficher la description' : 'Masquer la description';
     bouton.setAttribute('aria-expanded', cache ? 'false' : 'true');
   }
