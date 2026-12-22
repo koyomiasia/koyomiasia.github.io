@@ -318,6 +318,10 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
     categories = [(n, sp[:1] + PAGE_SAISON + sp[1:] if n == "Anime" else sp) for n, sp in CATEGORIES]
     categories += [CATEGORIE_GL] if avec_gl(cfg) else []
     code_gv = (cfg.get("stats") or {}).get("google_verification", "")
+    if fichier == "index.html":
+        site_ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": site["nom"],
+                              "url": site["url_base"] + "/"}, ensure_ascii=False)
+        script_pub += f'<script type="application/ld+json">{site_ld}</script>'
     if code_gv and fichier == "index.html":
         script_pub += f'<meta name="google-site-verification" content="{e(code_gv)}">'
     code_gc = (cfg.get("stats") or {}).get("goatcounter", "")
@@ -360,7 +364,9 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="{e(url)}">
 {balises_image}
-<link rel="icon" href="favicon-64.png" sizes="64x64" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="logo-192.png" sizes="192x192" type="image/png">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#6d28d9">
@@ -1067,7 +1073,6 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
     for fichier in (RACINE / "static").iterdir():
         if fichier.is_file():
             shutil.copy(fichier, sortie / fichier.name)
-    shutil.copy(RACINE / "static" / "favicon-32.png", sortie / "favicon.ico")
 
     base = cfg["site"]["url_base"]
     urls = "".join(
