@@ -153,7 +153,7 @@ class TestSite(unittest.TestCase):
         self.assertIn("Anime release schedule this week", en)
         self.assertIn('href="../style.css', en)
         self.assertIn('hreflang="fr"', en)
-        self.assertIn('href="en/index.html"', self.semaine)
+        self.assertIn('value="en/index.html"', self.semaine)
         self.assertIn("Wednesday, December 16, 2026", en)
         for fr in ("Épisode", "Où regarder", "Mentions légales", "Catégories", "heure de Paris"):
             self.assertNotIn(fr, en, fr)
@@ -164,6 +164,27 @@ class TestSite(unittest.TestCase):
         self.assertIn("Next episode", (self.dossier / "en/anime-serie-test-gamma-4.html").read_text(encoding="utf-8"))
         self.assertIn("en/anime-serie-test-gamma-4.html", (self.dossier / "sitemap.xml").read_text(encoding="utf-8"))
         self.assertIn('<time class="h" datetime="2026-12-17T18:00:00+01:00">18:00</time>', self.semaine)
+
+    def test_chinois_et_neerlandais(self):
+        zh = (self.dossier / "zh" / "index.html").read_text(encoding="utf-8")
+        nl = (self.dossier / "nl" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="zh-Hant">', zh)
+        self.assertIn("本週動畫播出時間表", zh)
+        self.assertIn("2026年12月16日 星期三", zh)
+        self.assertIn('<html lang="nl">', nl)
+        self.assertIn("Anime-releases van deze week", nl)
+        self.assertIn("woensdag 16 december 2026", nl)
+        for page in (zh, nl):
+            for fr in ("Épisode", "Où regarder", "Mentions légales", "Catégories", "heure de Paris"):
+                self.assertNotIn(fr, page, fr)
+        for nom in ("zh/anime-serie-test-gamma-4.html", "nl/anime-hiver-2027.html", "zh/watchlist.html",
+                    "nl/mentions-legales.html"):
+            self.assertTrue((self.dossier / nom).exists(), nom)
+        # Menu déroulant des langues, français sélectionné par défaut sur la version française
+        self.assertIn('<select class="langue"', self.semaine)
+        self.assertIn('<option value="index.html" lang="fr" selected>', self.semaine)
+        self.assertIn('<option value="nl/index.html" lang="nl">', self.semaine)
+        self.assertIn('<option value="../zh/index.html" lang="zh-Hant" selected>', zh)
 
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")

@@ -27,25 +27,41 @@ from zoneinfo import ZoneInfo
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import anilist  # noqa: E402
-from traductions import EN, JOURS_EN, MOIS_EN, SAISONS_EN  # noqa: E402
+from traductions import TRAD, JOURS_L, MOIS_L, SAISONS_L  # noqa: E402
 
-# Langue de la page en cours de génération ("fr" ou "en"), changée par construire().
+# Langues du site. video : langue préférée des liens de streaming ; lecture : langue des manhwas listés.
+LANGUES_SITE = {
+    "fr": {"nom_long": "🇫🇷 Français", "dossier": "", "html": "fr", "locale": "fr_FR", "nom": "FR", "video": "french", "lecture": "FR"},
+    "en": {"nom_long": "🇬🇧 English", "dossier": "en/", "html": "en", "locale": "en_US", "nom": "EN", "video": "english", "lecture": "EN"},
+    "zh": {"nom_long": "🇹🇼 繁體中文", "dossier": "zh/", "html": "zh-Hant", "locale": "zh_TW", "nom": "中文", "video": "chinese", "lecture": "EN"},
+    "nl": {"nom_long": "🇳🇱 Nederlands", "dossier": "nl/", "html": "nl", "locale": "nl_NL", "nom": "NL", "video": "english", "lecture": "EN"},
+}
+# Langue de la page en cours de génération, changée par construire().
 LANGUE = "fr"
-MANQUANTES: set[str] = set()  # textes sans traduction anglaise (vérifié par les tests)
+MANQUANTES: set[tuple[str, str]] = set()  # (langue, texte) sans traduction (vérifié par les tests)
+
+
+def fr() -> bool:
+    return LANGUE == "fr"
 
 
 def en() -> bool:
     return LANGUE == "en"
 
 
+def info_langue() -> dict:
+    return LANGUES_SITE[LANGUE]
+
+
 def t(texte: str) -> str:
-    """Traduit un texte français dans la langue de la page."""
-    if not en() or not texte:
+    """Traduit un texte français (ou une clé « @… ») dans la langue de la page."""
+    if fr() or not texte:
         return texte
-    if texte not in EN:
-        MANQUANTES.add(texte)
-        return texte
-    return EN[texte]
+    dico = TRAD[LANGUE]
+    if texte not in dico:
+        MANQUANTES.add((LANGUE, texte))
+        return TRAD["en"].get(texte, texte)
+    return dico[texte]
 
 
 class Brut(str):
@@ -59,12 +75,12 @@ def cap(texte: str) -> str:
 
 def assets() -> str:
     """Préfixe des fichiers communs (CSS, JS, images) : la version anglaise est dans /en/."""
-    return "../" if en() else ""
+    return "" if fr() else "../"
 
 
 def heure(q: dt.datetime, complet: bool = False) -> Brut:
     """Heure de Paris, que vus.js convertit à l'heure locale du visiteur hors de France."""
-    texte = cap(date_txt(q.date())) + (", " if en() else " à ") + f"{q:%H:%M}" if complet else f"{q:%H:%M}"
+    texte = cap(date_txt(q.date())) + t(" à ") + f"{q:%H:%M}" if complet else f"{q:%H:%M}"
     return Brut(f'<time class="{"hc" if complet else "h"}" datetime="{q.isoformat()}">{e(texte)}</time>')
 
 
@@ -117,7 +133,9 @@ def fmt(code) -> str:
 
 
 def genre_txt(g: str) -> str:
-    return g if en() else GENRES.get(g, g)
+    if fr():
+        return GENRES.get(g, g)
+    return g if en() else t(GENRES.get(g, g))
 
 
 def pays_txt(code) -> str:
@@ -125,7 +143,7 @@ def pays_txt(code) -> str:
 
 
 def plateformes_video() -> list[str]:
-    return ["crunchyroll", "netflix", "hidive", "disney", "prime"] if en() else \
+    return ["crunchyroll", "netflix", "hidive", "disney", "prime"] if not fr() else \
         ["crunchyroll", "adn", "netflix", "disney", "prime"]
 
 
@@ -209,18 +227,27 @@ def date_fr(d: dt.date, avec_jour: bool = True) -> str:
 
 def date_txt(d: dt.date, avec_jour: bool = True) -> str:
     """Date dans la langue de la page."""
-    if not en():
+    if fr():
         return date_fr(d, avec_jour)
-    txt = f"{MOIS_EN[d.month - 1]} {d.day}, {d.year}"
-    return f"{JOURS_EN[d.weekday()]}, {txt}" if avec_jour else txt
+    jour, mois = JOURS_L[LANGUE][d.weekday()], MOIS_L[LANGUE][d.month - 1]
+    if LANGUE == "zh":
+        txt = f"{d.year}年{d.month}月{d.day}日"
+        return f"{txt} {jour}" if avec_jour else txt
+    if LANGUE == "nl":
+        txt = f"{d.day} {mois} {d.year}"
+        return f"{jour} {txt}" if avec_jour else txt
+    txt = f"{mois} {d.day}, {d.year}"
+    return f"{jour}, {txt}" if avec_jour else txt
 
 
 def mois_txt(m: int, annee: int) -> str:
-    return f"{(MOIS_EN if en() else MOIS)[m - 1]} {annee}"
+    if LANGUE == "zh":
+        return f"{annee}年{m}月"
+    return f"{(MOIS if fr() else MOIS_L[LANGUE])[m - 1]} {annee}"
 
 
 def jour_txt(d: dt.date) -> str:
-    return (JOURS_EN if en() else JOURS)[d.weekday()]
+    return (JOURS if fr() else JOURS_L[LANGUE])[d.weekday()]
 
 
 def date_floue(sd: dict | None) -> tuple[dt.date | None, str]:
@@ -267,7 +294,7 @@ def titre(media: dict) -> tuple[str, str | None]:
 
 def nom_saison(code: str) -> tuple[str, str]:
     """(nom, mois) de la saison dans la langue de la page."""
-    return SAISONS_EN[code] if en() else SAISONS[code]
+    return SAISONS[code] if fr() else SAISONS_L[LANGUE][code]
 
 
 # --------------------------------------------------------------------------
@@ -294,11 +321,11 @@ class Plateformes:
         p = self.par_cle[cle]
         if p.get("affiliation"):
             return p["affiliation"], True
-        if en() and url_sure(p.get("accueil_en")):
+        if not fr() and url_sure(p.get("accueil_en")):
             return p["accueil_en"], False
         return p["accueil"], False
 
-    def depuis_anilist(self, media: dict) -> list[tuple[str, str]]:
+    def depuis_anilist(self, media: dict, prefere: str | None = None) -> list[tuple[str, str]]:
         """Liens de streaming officiels d'une fiche, filtrés par la liste blanche.
         Un seul lien par plateforme, en privilégiant la version française."""
         choisis: dict[str, tuple[int, str, str]] = {}
@@ -311,7 +338,8 @@ class Plateformes:
             if lien.get("type") != "STREAMING" and not self.par_cle[cle].get("lecture"):
                 continue
             langue = (lien.get("language") or "").lower()
-            score = 2 if langue == ("english" if en() else "french") else 1 if not langue else 0
+            voulu = {"FR": "french", "EN": "english"}.get(prefere or "", info_langue()["video"])
+            score = 2 if langue == voulu else 1 if not langue else 0
             if cle not in choisis or score > choisis[cle][0]:
                 choisis[cle] = (score, url, langue)
         tries = sorted(choisis.items(), key=lambda x: -x[1][0])
@@ -336,7 +364,7 @@ class Plateformes:
 
 
 def langue_page() -> str:
-    return "EN" if en() else "FR"
+    return LANGUES.get(info_langue()["video"], "")
 
 
 # --------------------------------------------------------------------------
@@ -405,13 +433,13 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
             f'?client={e(pub["adsense_client"])}" crossorigin="anonymous"></script>'
         )
     categories = [(n, sp[:1] + PAGE_SAISON + sp[1:] if n == "Anime" else sp) for n, sp in CATEGORIES]
-    categories += [CATEGORIE_GL] if avec_gl(cfg) and not en() else []
+    categories += [CATEGORIE_GL] if avec_gl(cfg) and fr() else []
     code_gv = (cfg.get("stats") or {}).get("google_verification", "")
     if fichier == "index.html":
         site_ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": site["nom"],
                               "url": site["url_base"] + "/"}, ensure_ascii=False)
         script_pub += f'<script type="application/ld+json">{site_ld}</script>'
-    if code_gv and fichier == "index.html" and not en():
+    if code_gv and fichier == "index.html" and fr():
         script_pub += f'<meta name="google-site-verification" content="{e(code_gv)}">'
     code_gc = (cfg.get("stats") or {}).get("goatcounter", "")
     if code_gc and re.fullmatch(r"[a-z0-9-]+", code_gc):
@@ -429,15 +457,16 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
                 f'{e(lib if (f, lib) in PAGE_SAISON else t(lib))}</a>'
                 for f, lib in sous_pages) + "</nav>"
     chemin = "" if fichier == "index.html" else fichier
-    url_fr = f'{site["url_base"]}/{chemin}'
-    url_en = f'{site["url_base"]}/en/{chemin}'
-    url = url_en if en() else url_fr
-    alternates = (f'<link rel="alternate" hreflang="fr" href="{e(url_fr)}">\n'
-                  f'<link rel="alternate" hreflang="en" href="{e(url_en)}">\n'
-                  f'<link rel="alternate" hreflang="x-default" href="{e(url_fr)}">')
+    url = f'{site["url_base"]}/{info_langue()["dossier"]}{chemin}'
+    alternates = "\n".join(
+        f'<link rel="alternate" hreflang="{l["html"]}" href="{e(site["url_base"])}/{l["dossier"]}{e(chemin)}">'
+        for l in LANGUES_SITE.values()) + f'\n<link rel="alternate" hreflang="x-default" href="{e(site["url_base"])}/{e(chemin)}">'
     a = assets()
-    autre_langue = (f'<a class="langue" href="../{chemin or "index.html"}" hreflang="fr" lang="fr">FR</a>' if en()
-                    else f'<a class="langue" href="en/{chemin or "index.html"}" hreflang="en" lang="en">EN</a>')
+    autre_langue = ('<select class="langue" aria-label="Langue / Language" '
+                    'onchange="location.href=this.value">' + "".join(
+        f'<option value="{a}{l["dossier"]}{chemin or "index.html"}" lang="{l["html"]}"'
+        f'{" selected" if code == LANGUE else ""}>{l["nom_long"]}</option>'
+        for code, l in LANGUES_SITE.items()) + "</select>")
     if image:
         balises_image = (f'<meta property="og:image" content="{e(image)}">\n'
                          '<meta name="twitter:card" content="summary">')
@@ -449,7 +478,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
     banniere = (f'<img class="banniere" src="{a}banniere.jpg" width="1120" height="500" alt="">\n  '
                 if fichier == "index.html" else "")
     return f"""<!DOCTYPE html>
-<html lang="{LANGUE}">
+<html lang="{info_langue()["html"]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -461,7 +490,7 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 <meta property="og:site_name" content="{e(site["nom"])}">
 <meta property="og:description" content="{e(intro)}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="{"en_US" if en() else "fr_FR"}">
+<meta property="og:locale" content="{info_langue()["locale"]}">
 <meta property="og:url" content="{e(url)}">
 {balises_image}
 <link rel="icon" href="{a}favicon.ico" sizes="48x48">
@@ -505,11 +534,8 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
 
 def pied_maj(maj: dt.datetime) -> str:
     anilist_lien = '<a href="https://anilist.co" rel="noopener">AniList</a>'
-    if en():
-        return (f"Updated on {e(date_txt(maj.date()))} at {maj:%H:%M} (Paris time). "
-                f"Anime and manga data: {anilist_lien} (unofficial site, not affiliated with AniList). "
-                "Japanese broadcast times are converted automatically; availability may differ by platform "
-                "and country.")
+    if not fr():
+        return t("@pied").format(date=e(date_txt(maj.date())), heure=f"{maj:%H:%M}", anilist=anilist_lien)
     return (f"Mis à jour le {e(date_fr(maj.date()))} à {maj:%H:%M} (heure de Paris). "
             f"Données anime et manga : {anilist_lien} (site non officiel, sans lien avec AniList). "
             "Horaires de diffusion japonais convertis à l'heure de Paris ; la mise en ligne en France peut "
@@ -621,17 +647,12 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
             sections.append(bloc_pub(cfg, "milieu"))
     if not sections:
         sections = [f'<p class="vide">{e(t("Aucune diffusion trouvée pour cette période."))}</p>']
-    if en():
-        avertissement = (
-            '<p class="avertissement"><strong>Good to know:</strong> times are those of the Japanese '
-            'broadcast, shown in <span class="tz">Paris time</span><span class="tz-note" hidden> '
-            "(converted for you)</span>. Days follow Paris time. Simulcasts with English subtitles "
-            "usually arrive the same day or a few hours later on Crunchyroll, Netflix or HIDIVE; "
-            "English dubs come later, and not for every series.</p>")
+    if not fr():
+        avertissement = f'<p class="avertissement">{t("@avertissement")}</p>'
     else:
         avertissement = (
             '<p class="avertissement"><strong>À savoir :</strong> les horaires sont ceux de la '
-            'diffusion au Japon, convertis à l\'<span class="tz">heure de Paris</span>. La <strong>VOSTFR</strong> arrive '
+            'diffusion au Japon, convertis à <span class="tz">l’heure de Paris</span>. La <strong>VOSTFR</strong> arrive '
             "souvent le jour même ou quelques heures plus tard sur les plateformes françaises "
             "(Crunchyroll, ADN…). La <strong>VF</strong> sort en général plusieurs semaines après, "
             "et pas pour toutes les séries.</p>")
@@ -731,7 +752,7 @@ def _ics_plier(ligne: str) -> str:
 
 def ics(cfg: dict, m: dict, evts: list, maj: dt.datetime) -> str:
     principal, _ = titre(m)
-    url = f"{cfg['site']['url_base']}/{'en/' if en() else ''}{FICHES[m['id']]}"
+    url = f"{cfg['site']['url_base']}/{info_langue()['dossier']}{FICHES[m['id']]}"
     utc = dt.timezone.utc
     stamp = maj.astimezone(utc).strftime("%Y%m%dT%H%M%SZ")
     nom = _ics_texte(principal)
@@ -754,7 +775,7 @@ def ics(cfg: dict, m: dict, evts: list, maj: dt.datetime) -> str:
 
 def bloc_agenda(cfg: dict, fichier_ics: str) -> str:
     base = cfg["site"]["url_base"]
-    webcal = "webcal://" + base.split("://", 1)[-1] + ("/en/" if en() else "/") + fichier_ics
+    webcal = "webcal://" + base.split("://", 1)[-1] + "/" + info_langue()["dossier"] + fichier_ics
     google = "https://calendar.google.com/calendar/render?cid=" + urllib.parse.quote(webcal, safe="")
     return (
         f'<section class="agenda"><h2>📅 {e(t("Ajouter à mon agenda"))}</h2>'
@@ -783,12 +804,12 @@ def page_saison(cfg, plats, saison: dict, maj) -> str:
                    + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
                    + f'<div class="grille">{"".join(cartes[30:])}</div>')
     titre_saison = f"{nom} {annee}"
-    if en():
-        return page(cfg, fichier_saison(code, annee), f"{titre_saison.capitalize()} anime",
-                    f"All {len(cartes)} new anime of the {titre_saison} season ({mois}): release dates, "
-                    "episode counts and legal platforms to watch them, from most to least anticipated.",
+    if not fr():
+        valeurs = {"saison": titre_saison, "Saison": cap(titre_saison), "n": len(cartes), "mois": mois}
+        return page(cfg, fichier_saison(code, annee), t("@saison_titre").format(**valeurs),
+                    t("@saison_intro").format(**valeurs),
                     contenu + encadre_plateformes(plats, plateformes_video()), maj,
-                    titre_seo=f"{titre_saison.capitalize()} anime: the full list of new anime this season")
+                    titre_seo=t("@saison_seo").format(**valeurs))
     return page(cfg, fichier_saison(code, annee), f"Animes de l'{titre_saison}" if nom[0] in "aeéiouh"
                 else f"Animes du {titre_saison}",
                 f"Les {len(cartes)} nouveaux animes de la saison {titre_saison} ({mois}) : dates de sortie, "
@@ -826,11 +847,9 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
     texte = []
     if prochain:
         q = prochain[0]
-        if en():
-            texte.append(f"New episodes of {principal} air in Japan every {jour_txt(q.date())} around "
-                         f"{q:%H:%M} Paris time.")
-            texte.append("Simulcasts with English subtitles usually arrive the same day or a few hours later "
-                         "on legal platforms. English dubs, when they exist, come several weeks later.")
+        if not fr():
+            texte.append(t("@fiche_jour").format(titre=principal, jour=jour_txt(q.date()), heure=f"{q:%H:%M}"))
+            texte.append(t("@fiche_vost"))
         else:
             texte.append(f"Les nouveaux épisodes de {principal} sortent au Japon le {JOURS[q.weekday()]} "
                          f"vers {q:%H:%M}, heure de Paris.")
@@ -875,16 +894,11 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
     ld = json.dumps(donnees_ld, ensure_ascii=False).replace("</", "<\\/")
     tete = f'<script type="application/ld+json">{ld}</script>'
 
-    if en():
-        if prochain or eps:
-            titre_page = f"{principal}: episode release date and time"
-            intro = (f"When is the next episode of {principal} out? Release date and time, converted to your "
-                     "time zone, and legal platforms to watch it with subtitles.")
-            titre_seo = f"{principal}: next episode release time"
-        else:
-            titre_page = f"{principal}: release date"
-            intro = f"Release date of the anime {principal} ({debut_txt}) and legal platforms to watch it."
-            titre_seo = f"{principal}: anime release date"
+    if not fr():
+        cle = "@fiche_ep" if (prochain or eps) else "@fiche_date"
+        titre_page = t(cle + "_titre").format(titre=principal, date=debut_txt)
+        intro = t(cle + "_intro").format(titre=principal, date=debut_txt)
+        titre_seo = t(cle + "_seo").format(titre=principal, date=debut_txt)
     elif prochain or eps:
         titre_page = f"{principal} : date et heure de sortie des épisodes"
         intro = (f"Quand sort le prochain épisode de {principal} ? Date et heure de diffusion en France "
@@ -900,8 +914,9 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
 
 
 def liens_fr(plats: Plateformes, media: dict) -> list:
-    """Uniquement les liens officiels dans la langue de la page (français ou anglais)."""
-    return [(cle, url) for cle, url, langue in plats.depuis_anilist(media) if langue == langue_page()]
+    """Uniquement les liens de lecture dans la langue de lecture de la page (français, sinon anglais)."""
+    return [(cle, url) for cle, url, langue in plats.depuis_anilist(media, info_langue()["lecture"])
+            if langue == info_langue()["lecture"]]
 
 
 def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, encadre, titre_seo=None,
@@ -940,7 +955,7 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
 
 
 def encadre_lecture(plats: Plateformes) -> str:
-    choix = ("webtoon", "tapas", "tappytoon", "manta") if en() else ("webtoon", "piccoma", "verytoon")
+    choix = ("webtoon", "piccoma", "verytoon") if fr() else ("webtoon", "tapas", "tappytoon", "manta")
     cles = [c for c in choix if c in plats.par_cle]
     liens = plats.html_liens([(c, None) for c in cles])
     return f'<section class="ou-regarder"><h2>{e(t("Où lire des manhwas en français ?"))}</h2>{liens}</section>'
@@ -1083,15 +1098,9 @@ def page_texte(cfg, fichier, titre_page, corps, maj) -> str:
 def mentions(cfg, maj) -> str:
     contact = cfg["site"].get("contact") or "[adresse de contact à compléter]"
     editeur = cfg["site"].get("editeur") or "[nom ou pseudonyme à compléter]"
-    if en():
-        return page_texte(cfg, "mentions-legales.html", "Legal notice", f"""
-<p><strong>Publisher:</strong> {e(editeur)}. Contact: {e(contact)}.</p>
-<p><strong>Host:</strong> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street,
-San Francisco, CA 94107, United States.</p>
-<p><strong>Data:</strong> anime and manga information comes from the public AniList API. This site is
-neither affiliated with nor endorsed by AniList. Titles, images and trademarks belong to their owners.</p>
-<p><strong>Links:</strong> this site only links to legal streaming and reading platforms and stores.
-Some links are affiliate links.</p>""", maj)
+    if not fr():
+        return page_texte(cfg, "mentions-legales.html", t("Mentions légales"),
+                          t("@mentions").format(editeur=e(editeur), contact=e(contact)), maj)
     return page_texte(cfg, "mentions-legales.html", "Mentions légales", f"""
 <p><strong>Éditeur :</strong> {e(editeur)}. Contact : {e(contact)}.</p>
 <p><strong>Hébergeur :</strong> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street,
@@ -1104,18 +1113,9 @@ légales. Certains liens sont des liens d'affiliation.</p>""", maj)
 
 
 def confidentialite(cfg, maj) -> str:
-    if en():
-        return page_texte(cfg, "confidentialite.html", "Privacy and cookies", """
-<p>This site has no accounts and does not collect any personal data by itself.</p>
-<p>Your watchlist is stored only in your browser (local storage). It is never sent to our servers or to
-anyone else. Clearing this site's data in your browser deletes it.</p>
-<p>If ads are shown, our ad provider (for example Google AdSense) may set cookies to measure audiences and
-personalise ads, only with your consent, which you can withdraw at any time.</p>
-<p>Affiliate links may let the destination platform know that you came from this site.</p>
-<p>Cover images are loaded from AniList's servers.</p>""" + (
-            "<p>To count visits we use GoatCounter, a cookie-free tool that collects no personal data: it only "
-            "records the page viewed, the referring site, the device type and the country, anonymously.</p>"
-            if (cfg.get("stats") or {}).get("goatcounter") else ""), maj)
+    if not fr():
+        return page_texte(cfg, "confidentialite.html", t("Confidentialité et cookies"), t("@confidentialite") + (
+            t("@goatcounter") if (cfg.get("stats") or {}).get("goatcounter") else ""), maj)
     return page_texte(cfg, "confidentialite.html", "Confidentialité et cookies", """
 <p>Ce site ne crée pas de compte et ne collecte aucune donnée personnelle de lui-même.</p>
 <p>La watchlist est enregistrée uniquement dans votre navigateur (stockage local).
@@ -1191,16 +1191,16 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
     sortie.mkdir(parents=True)
     urls = []
     total = 0
-    for langue in ("fr", "en"):
+    for langue in LANGUES_SITE:
         LANGUE = langue
-        dossier = sortie / "en" if en() else sortie
+        dossier = sortie / info_langue()["dossier"]
         dossier.mkdir(exist_ok=True)
         pages, agendas = pages_langue(cfg, donnees, series_gl, plats, maj)
         for nom, contenu in pages.items():
             (dossier / nom).write_text(contenu, encoding="utf-8")
         for nom, contenu in agendas.items():
             (dossier / nom).write_bytes(contenu.encode("utf-8"))
-        urls += [("en/" if en() else "") + ("" if n == "index.html" else n) for n in pages]
+        urls += [info_langue()["dossier"] + ("" if n == "index.html" else n) for n in pages]
         total += len(pages)
     LANGUE = "fr"
     for fichier in (RACINE / "static").iterdir():
@@ -1214,7 +1214,7 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{plan}</urlset>\n', encoding="utf-8")
     (sortie / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     (sortie / ".nojekyll").write_text("")
-    print(f"Site généré dans {sortie} ({total} pages, français et anglais)")
+    print(f"Site généré dans {sortie} ({total} pages en {len(LANGUES_SITE)} langues)")
 
 
 def pages_langue(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, maj: dt.datetime):
@@ -1256,7 +1256,7 @@ def pages_langue(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, 
         "mentions-legales.html": mentions(cfg, maj),
         "confidentialite.html": confidentialite(cfg, maj),
     }
-    if avec_gl(cfg) and not en():
+    if avec_gl(cfg) and fr():
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
     if PAGE_SAISON:
         pages[PAGE_SAISON[0][0]] = page_saison(cfg, plats, saison, maj)

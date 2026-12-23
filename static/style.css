@@ -133,6 +133,6 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
 .ligne-desc { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 .6rem; }
 .ligne-desc .bascule-desc { margin: 0; }
 .ligne-desc .recherche { flex: 1 1 240px; margin: 0; }
-.langue { margin-left: auto; padding: .3rem .7rem; border: 1.5px solid var(--bord); border-radius: 999px;
-          text-decoration: none; font-weight: 700; font-size: .85rem; color: var(--doux); }
-.langue:hover { border-color: var(--accent); color: var(--accent); }
+.langue { margin-left: auto; font: inherit; font-size: .9rem; font-weight: 600; padding: .35rem .6rem;
+          border: 1.5px solid var(--bord); border-radius: 999px; background: var(--carte); color: var(--texte); cursor: pointer; }
+.langue:hover, .langue:focus { border-color: var(--accent); }
