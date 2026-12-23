@@ -151,3 +151,13 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
 .menu-langues a:hover, .menu-langues a:focus-visible { background: var(--accent-clair); color: var(--accent); outline: none; }
 .menu-langues a[aria-current] { font-weight: 700; color: var(--accent); }
 .menu-langues a[aria-current]::after { content: "✓"; margin-left: auto; }
+/* Téléphone : logo et drapeau sur la même ligne, catégories en dessous sur toute la largeur. */
+@media (max-width: 700px) {
+  .entete { gap: .5rem; padding: .6rem .8rem; }
+  .logo img { height: 46px; }
+  .entete .langue { order: 2; }
+  .entete .categories { order: 3; flex-basis: 100%; gap: .15rem; justify-content: space-between; }
+  .categories a { padding: .35rem .7rem; font-size: .98rem; }
+  .sous-nav { flex-wrap: nowrap; overflow-x: auto; gap: 1rem; scrollbar-width: none; }
+  .sous-nav a { white-space: nowrap; flex: none; }
+}
