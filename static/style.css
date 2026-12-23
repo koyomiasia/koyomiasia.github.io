@@ -158,6 +158,7 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
   .entete .langue { order: 2; }
   .entete .categories { order: 3; flex-basis: 100%; gap: .15rem; justify-content: space-between; }
   .categories a { padding: .35rem .7rem; font-size: .98rem; }
-  .sous-nav { flex-wrap: nowrap; overflow-x: auto; gap: 1rem; scrollbar-width: none; }
+  .sous-nav { flex-wrap: nowrap; overflow-x: auto; gap: 1rem; scrollbar-width: none; padding-right: 2rem;
+              -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
   .sous-nav a { white-space: nowrap; flex: none; }
 }
