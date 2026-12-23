@@ -153,7 +153,7 @@ class TestSite(unittest.TestCase):
         self.assertIn("Anime release schedule this week", en)
         self.assertIn('href="../style.css', en)
         self.assertIn('hreflang="fr"', en)
-        self.assertIn('value="en/index.html"', self.semaine)
+        self.assertIn('href="en/index.html"', self.semaine)
         self.assertIn("Wednesday, December 16, 2026", en)
         for fr in ("Épisode", "Où regarder", "Mentions légales", "Catégories", "heure de Paris"):
             self.assertNotIn(fr, en, fr)
@@ -181,10 +181,10 @@ class TestSite(unittest.TestCase):
                     "nl/mentions-legales.html"):
             self.assertTrue((self.dossier / nom).exists(), nom)
         # Menu déroulant des langues, français sélectionné par défaut sur la version française
-        self.assertIn('<select class="langue"', self.semaine)
-        self.assertIn('<option value="index.html" lang="fr" selected>', self.semaine)
-        self.assertIn('<option value="nl/index.html" lang="nl">', self.semaine)
-        self.assertIn('<option value="../zh/index.html" lang="zh-Hant" selected>', zh)
+        self.assertIn('<details class="langue">', self.semaine)
+        self.assertIn('<img src="drapeau-fr.svg" alt="" width="26" height="17"></summary>', self.semaine)
+        self.assertIn('<a href="index.html" hreflang="fr" lang="fr" aria-current=true>', self.semaine)
+        self.assertIn('<a href="../zh/index.html" hreflang="zh-Hant" lang="zh-Hant" aria-current=true>', zh)
 
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")

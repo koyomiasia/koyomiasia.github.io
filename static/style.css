@@ -133,6 +133,21 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
 .ligne-desc { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 .6rem; }
 .ligne-desc .bascule-desc { margin: 0; }
 .ligne-desc .recherche { flex: 1 1 240px; margin: 0; }
-.langue { margin-left: auto; font: inherit; font-size: .9rem; font-weight: 600; padding: .35rem .6rem;
-          border: 1.5px solid var(--bord); border-radius: 999px; background: var(--carte); color: var(--texte); cursor: pointer; }
-.langue:hover, .langue:focus { border-color: var(--accent); }
+.langue { margin-left: auto; position: relative; }
+.langue summary { list-style: none; display: flex; align-items: center; gap: .45rem; cursor: pointer; user-select: none;
+                  padding: .35rem .7rem; border: 1.5px solid var(--bord); border-radius: 999px; background: var(--carte);
+                  font-size: .9rem; font-weight: 600; color: var(--texte); transition: border-color .15s; }
+.langue summary::-webkit-details-marker { display: none; }
+.langue summary::after { content: ""; width: .4rem; height: .4rem; margin-left: .1rem; border: solid var(--doux);
+                         border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.langue[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.langue summary:hover, .langue[open] summary { border-color: var(--accent); }
+.langue img { border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); flex: none; }
+.menu-langues { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 20; min-width: 11rem; margin: 0; padding: .35rem;
+                list-style: none; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px;
+                box-shadow: 0 10px 30px rgba(20,10,50,.18); }
+.menu-langues a { display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 10px;
+                  color: var(--texte); text-decoration: none; font-size: .92rem; font-weight: 500; }
+.menu-langues a:hover, .menu-langues a:focus-visible { background: var(--accent-clair); color: var(--accent); outline: none; }
+.menu-langues a[aria-current] { font-weight: 700; color: var(--accent); }
+.menu-langues a[aria-current]::after { content: "✓"; margin-left: auto; }

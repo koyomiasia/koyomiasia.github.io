@@ -83,6 +83,10 @@ var TRAD_JS = {
     ' à ': ' om ', 'votre heure locale': 'jouw lokale tijd'
   }
 };
+// Menu des langues : se ferme quand on clique ailleurs.
+document.addEventListener('click', function (ev) {
+  document.querySelectorAll('details.langue[open]').forEach(function (d) { if (!d.contains(ev.target)) d.removeAttribute('open'); });
+});
 function T(fr, en) {
   if (LANGUE === 'fr') return fr;
   var d = TRAD_JS[LANGUE];

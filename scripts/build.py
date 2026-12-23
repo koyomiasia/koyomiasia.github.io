@@ -31,10 +31,10 @@ from traductions import TRAD, JOURS_L, MOIS_L, SAISONS_L  # noqa: E402
 
 # Langues du site. video : langue préférée des liens de streaming ; lecture : langue des manhwas listés.
 LANGUES_SITE = {
-    "fr": {"nom_long": "🇫🇷 Français", "dossier": "", "html": "fr", "locale": "fr_FR", "nom": "FR", "video": "french", "lecture": "FR"},
-    "en": {"nom_long": "🇬🇧 English", "dossier": "en/", "html": "en", "locale": "en_US", "nom": "EN", "video": "english", "lecture": "EN"},
-    "zh": {"nom_long": "🇹🇼 繁體中文", "dossier": "zh/", "html": "zh-Hant", "locale": "zh_TW", "nom": "中文", "video": "chinese", "lecture": "EN"},
-    "nl": {"nom_long": "🇳🇱 Nederlands", "dossier": "nl/", "html": "nl", "locale": "nl_NL", "nom": "NL", "video": "english", "lecture": "EN"},
+    "fr": {"nom_long": "Français", "dossier": "", "html": "fr", "locale": "fr_FR", "nom": "FR", "video": "french", "lecture": "FR"},
+    "en": {"nom_long": "English", "dossier": "en/", "html": "en", "locale": "en_US", "nom": "EN", "video": "english", "lecture": "EN"},
+    "zh": {"nom_long": "繁體中文", "dossier": "zh/", "html": "zh-Hant", "locale": "zh_TW", "nom": "中文", "video": "chinese", "lecture": "EN"},
+    "nl": {"nom_long": "Nederlands", "dossier": "nl/", "html": "nl", "locale": "nl_NL", "nom": "NL", "video": "english", "lecture": "EN"},
 }
 # Langue de la page en cours de génération, changée par construire().
 LANGUE = "fr"
@@ -462,11 +462,14 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
         f'<link rel="alternate" hreflang="{l["html"]}" href="{e(site["url_base"])}/{l["dossier"]}{e(chemin)}">'
         for l in LANGUES_SITE.values()) + f'\n<link rel="alternate" hreflang="x-default" href="{e(site["url_base"])}/{e(chemin)}">'
     a = assets()
-    autre_langue = ('<select class="langue" aria-label="Langue / Language" '
-                    'onchange="location.href=this.value">' + "".join(
-        f'<option value="{a}{l["dossier"]}{chemin or "index.html"}" lang="{l["html"]}"'
-        f'{" selected" if code == LANGUE else ""}>{l["nom_long"]}</option>'
-        for code, l in LANGUES_SITE.items()) + "</select>")
+    autre_langue = (
+        '<details class="langue"><summary aria-label="Langue / Language" title="Langue / Language">'
+        f'<img src="{a}drapeau-{LANGUE}.svg" alt="" width="26" height="17"></summary>'
+        '<ul class="menu-langues">' + "".join(
+            f'<li><a href="{a}{l["dossier"]}{chemin or "index.html"}" hreflang="{l["html"]}" lang="{l["html"]}"'
+            f'{" aria-current=true" if code == LANGUE else ""}>'
+            f'<img src="{a}drapeau-{code}.svg" alt="" width="24" height="16">{l["nom_long"]}</a></li>'
+            for code, l in LANGUES_SITE.items()) + "</ul></details>")
     if image:
         balises_image = (f'<meta property="og:image" content="{e(image)}">\n'
                          '<meta name="twitter:card" content="summary">')
