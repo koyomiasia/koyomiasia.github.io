@@ -146,7 +146,7 @@ table.episodes { border-collapse: collapse; width: 100%; max-width: 560px; backg
 .menu-langues { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 20; min-width: 11rem; margin: 0; padding: .35rem;
                 list-style: none; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px;
                 box-shadow: 0 10px 30px rgba(20,10,50,.18); }
-.menu-langues a { display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 10px;
+.menu-langues a { display: flex; white-space: nowrap; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 10px;
                   color: var(--texte); text-decoration: none; font-size: .92rem; font-weight: 500; }
 .menu-langues a:hover, .menu-langues a:focus-visible { background: var(--accent-clair); color: var(--accent); outline: none; }
 .menu-langues a[aria-current] { font-weight: 700; color: var(--accent); }

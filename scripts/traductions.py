@@ -470,7 +470,432 @@ NL = {
     "Chargement…": "Laden…",
 }
 
-TRAD = {"en": EN, "zh": ZH, "nl": NL}
-JOURS_L = {"en": JOURS_EN, "zh": JOURS_ZH, "nl": JOURS_NL}
-MOIS_L = {"en": MOIS_EN, "zh": MOIS_ZH, "nl": MOIS_NL}
-SAISONS_L = {"en": SAISONS_EN, "zh": SAISONS_ZH, "nl": SAISONS_NL}
+
+# ---------------------------------------------------------------------------
+# Espagnol, portugais (Brésil), allemand, indonésien : traductions rangées dans
+# le même ordre que le dictionnaire EN (clés françaises reprises de EN).
+# ---------------------------------------------------------------------------
+GENRES_EN_PLUS = ["Drame", "Ecchi", "Magical girl", "Musique", "Psychologique", "Surnaturel", "Thriller"]
+
+
+def _par_ordre(liste: list[str], genres: list[str]) -> dict[str, str]:
+    cles = list(EN) + GENRES_EN_PLUS
+    if len(liste) + len(genres) != len(cles):
+        raise ValueError(f"{len(liste) + len(genres)} traductions pour {len(cles)} clés")
+    return dict(zip(cles, liste + genres))
+
+
+JOURS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MOIS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+           "octubre", "noviembre", "diciembre"]
+SAISONS_ES = {"WINTER": ("invierno", "de enero a marzo"), "SPRING": ("primavera", "de abril a junio"),
+              "SUMMER": ("verano", "de julio a septiembre"), "FALL": ("otoño", "de octubre a diciembre")}
+
+ES = _par_ordre([
+    " a las ",
+    "Actualizado el {date} a las {heure} (hora de París). Datos de anime y manga: {anilist} (sitio no oficial, sin "
+    "relación con AniList). Los horarios de emisión japoneses se convierten automáticamente; la disponibilidad "
+    "puede variar según la plataforma y el país.",
+    '<strong>Para saber:</strong> los horarios son los de la emisión japonesa, mostrados en <span class="tz">hora de '
+    'París</span><span class="tz-note" hidden> (convertida para ti)</span>. Los días siguen la hora de París. Los '
+    "simulcasts con subtítulos en español suelen llegar el mismo día o unas horas después a Crunchyroll, Netflix u "
+    "otras plataformas; los doblajes llegan más tarde, y no para todas las series.",
+    "Anime de {saison}",
+    "Los {n} animes nuevos de la temporada de {saison} ({mois}): fechas de estreno, número de episodios y "
+    "plataformas legales para verlos, del más al menos esperado.",
+    "Anime de {saison}: la lista completa de animes nuevos de la temporada",
+    "Los nuevos episodios de {titre} se emiten en Japón cada {jour} hacia las {heure} (hora de París).",
+    "Los simulcasts con subtítulos suelen llegar el mismo día o unas horas después a las plataformas legales. Los "
+    "doblajes, cuando existen, llegan varias semanas después.",
+    "{titre}: fecha y hora de estreno de los episodios",
+    "¿Cuándo sale el próximo episodio de {titre}? Fecha y hora de estreno, convertidas a tu zona horaria, y "
+    "plataformas legales para verlo con subtítulos.",
+    "{titre}: hora de estreno del próximo episodio",
+    "{titre}: fecha de estreno",
+    "Fecha de estreno del anime {titre} ({date}) y plataformas legales para verlo.",
+    "{titre}: fecha de estreno del anime",
+    "<p><strong>Editor:</strong> {editeur}. Contacto: {contact}.</p><p><strong>Alojamiento:</strong> GitHub Pages, "
+    "GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.</p><p><strong>Datos:"
+    "</strong> la información de anime y manga procede de la API pública de AniList. Este sitio no está afiliado "
+    "ni respaldado por AniList. Los títulos, imágenes y marcas pertenecen a sus propietarios.</p><p><strong>Enlaces:"
+    "</strong> este sitio solo enlaza a plataformas legales de streaming y lectura, y a tiendas. Algunos enlaces son "
+    "de afiliado.</p>",
+    "<p>Este sitio no tiene cuentas y no recoge por sí mismo ningún dato personal.</p><p>Tu watchlist se guarda "
+    "solo en tu navegador (almacenamiento local). Nunca se envía a nuestros servidores ni a nadie. Si borras los "
+    "datos de este sitio en tu navegador, se elimina.</p><p>Si se muestran anuncios, nuestro proveedor publicitario "
+    "(por ejemplo Google AdSense) puede usar cookies para medir la audiencia y personalizar los anuncios, solo con tu "
+    "consentimiento, que puedes retirar en cualquier momento.</p><p>Los enlaces de afiliado pueden permitir que la "
+    "plataforma de destino sepa que vienes de este sitio.</p><p>Las portadas se cargan desde los servidores de "
+    "AniList.</p>",
+    "<p>Para contar las visitas usamos GoatCounter, una herramienta sin cookies que no recoge datos personales: solo "
+    "registra, de forma anónima, la página vista, el sitio de origen, el tipo de dispositivo y el país.</p>",
+    "Anime", "Manga", "Manhwa", "Watchlist", "Esta semana", "Próximos animes", "Catálogo", "Novedades en Japón",
+    "Novedades en inglés", "Populares en inglés", "Catálogo", "Mi watchlist", "inicio", "Ocultar la descripción",
+    "Aviso legal", "Privacidad y cookies",
+    "Solo enlazamos a plataformas legales. Algunos enlaces son de afiliado: podemos recibir una comisión, sin coste "
+    "extra para ti.",
+    "¿Una idea para mejorar el sitio?",
+    "Un error, una categoría que falta, una plataforma que añadir… Cuéntanoslo, son 30 segundos.",
+    "Dar mi opinión", "Publicidad", "Todos", "Buscar un título…", "Buscar un título", "Categorías",
+    "Filtrar por categoría", "No hay resultados en esta página.", "Días",
+    "Isekai", "Shōnen", "Shōjo", "Seinen", "Josei", "Yuri (GL)", "Yaoi (BL)", "Acción", "Aventura", "Comedia",
+    "Romance", "Fantasía", "Recuentos de la vida", "Ciencia ficción", "Misterio", "Terror", "Deportes", "Mecha",
+    "Donghua (chino)",
+    "Serie de TV", "Formato corto", "Película", "Especial", "OVA", "ONA (web)", "Videoclip", "Novela ligera",
+    "One-shot", "En emisión", "Finalizado", "Aún no estrenado", "En pausa", "Cancelado", "En curso",
+    "Japón", "China", "Corea del Sur", "Taiwán", "Hoy", "Ayer", "Mañana", "fecha desconocida",
+    "Fecha por confirmar", "Estreno: {d}", "{n} episodios", "{n} capítulos", "desde {an}", "n.º", "Episodio",
+    "episodio", "estimado", " de {total}", "Hora", "hora de París", "Ficha de AniList",
+    "¿Dónde verlo legalmente?", "¿Dónde leer manhwas legalmente?",
+    "Anime: los estrenos de la semana",
+    "Todos los nuevos episodios de anime día a día, convertidos a tu zona horaria, con las plataformas legales "
+    "donde verlos.",
+    "Calendario anime: estrenos y horarios de la semana",
+    "No se encontraron emisiones para este periodo.", "Próximo episodio", "Fecha de estreno en Japón",
+    "La hora exacta se añadirá en cuanto se conozca.",
+    "Todavía no hay ninguna plataforma legal indicada para esta serie. Esta página se actualizará automáticamente "
+    "en cuanto se anuncie un estreno.",
+    "Episodios de la semana", "Todos los estrenos de la semana", "Añadir a mi calendario",
+    "Los próximos episodios se añaden a tu calendario, con un aviso 10 minutos antes, y los horarios se actualizan "
+    "solos.",
+    "Google Calendar", "Archivo .ics",
+    "El archivo .ics solo añade los episodios ya conocidos, sin actualización automática. Los episodios «estimados» "
+    "se calculan según el horario de la semana anterior.",
+    "Horario estimado (mismo día y misma hora que el episodio anterior), actualizado cada noche. ",
+    "Emisión en Japón, hora convertida automáticamente. ",
+    "La lista de esta temporada aún no está disponible.",
+    "Anime: las próximas series",
+    "Las nuevas series y temporadas de anime anunciadas para los próximos tres meses.",
+    "Próximos animes: calendario de nuevas series", "Nada previsto por ahora.", "Anime: el catálogo",
+    "Los {n} animes más populares de todos los tiempos, ordenados por popularidad, con las plataformas legales "
+    "donde verlos. Busca un título o filtra por categoría.",
+    "Catálogo anime: los más populares y dónde verlos", "Catálogo no disponible por ahora.",
+    "Lista no disponible por ahora.", "Manga: novedades en Japón",
+    "Las nuevas series de manga que empiezan en Japón este mes y el próximo. Los tomos traducidos suelen salir "
+    "varios meses o años después.",
+    "Calendario manga: nuevas series en Japón", "Manhwa: novedades en inglés",
+    "Los manhwas (webtoons coreanos) lanzados en los últimos meses y disponibles legalmente en inglés, del más "
+    "reciente al más antiguo.",
+    "Nuevos manhwas y webtoons para leer en inglés", "Manhwa: el catálogo en inglés",
+    "{n} manhwas que se pueden leer legalmente en inglés, en curso o finalizados, ordenados por popularidad. Busca "
+    "un título o filtra por categoría.",
+    "Catálogo manhwa: webtoons para leer legalmente en inglés", "Manhwa: los más populares, en inglés",
+    "Los manhwas en curso más seguidos, ordenados por popularidad, solo los que se pueden leer legalmente en inglés.",
+    "Manhwas populares para leer legalmente en inglés",
+    "Haz clic en «+ Watchlist» en una tarjeta, o añade cualquier título a mano: por ver, viendo (con tu episodio) o "
+    "visto. Tu lista se queda solo en este navegador: sin cuenta, no se envía nada.",
+    "Cargando…",
+], ["Drama", "Ecchi", "Magical girl", "Música", "Psicológico", "Sobrenatural", "Thriller"])
+
+JOURS_PT = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+MOIS_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
+           "novembro", "dezembro"]
+SAISONS_PT = {"WINTER": ("inverno", "de janeiro a março"), "SPRING": ("primavera", "de abril a junho"),
+              "SUMMER": ("verão", "de julho a setembro"), "FALL": ("outono", "de outubro a dezembro")}
+
+PT = _par_ordre([
+    " às ",
+    "Atualizado em {date} às {heure} (horário de Paris). Dados de anime e mangá: {anilist} (site não oficial, sem "
+    "vínculo com o AniList). Os horários de exibição japoneses são convertidos automaticamente; a disponibilidade "
+    "pode variar conforme a plataforma e o país.",
+    '<strong>Bom saber:</strong> os horários são os da exibição japonesa, mostrados no <span class="tz">horário de '
+    'Paris</span><span class="tz-note" hidden> (convertido para você)</span>. Os dias seguem o horário de Paris. Os '
+    "simulcasts legendados em português costumam chegar no mesmo dia ou algumas horas depois na Crunchyroll, Netflix "
+    "ou outras plataformas; as versões dubladas chegam depois, e não para todas as séries.",
+    "Animes de {saison}",
+    "Os {n} animes novos da temporada de {saison} ({mois}): datas de estreia, número de episódios e plataformas "
+    "legais para assistir, do mais ao menos aguardado.",
+    "Animes de {saison}: a lista completa dos animes novos da temporada",
+    "Os novos episódios de {titre} vão ao ar no Japão toda {jour} por volta das {heure} (horário de Paris).",
+    "Os simulcasts legendados costumam chegar no mesmo dia ou algumas horas depois nas plataformas legais. As "
+    "versões dubladas, quando existem, chegam algumas semanas depois.",
+    "{titre}: data e horário de lançamento dos episódios",
+    "Quando sai o próximo episódio de {titre}? Data e horário de lançamento, convertidos para o seu fuso horário, e "
+    "plataformas legais para assistir legendado.",
+    "{titre}: horário do próximo episódio",
+    "{titre}: data de estreia",
+    "Data de estreia do anime {titre} ({date}) e plataformas legais para assistir.",
+    "{titre}: data de estreia do anime",
+    "<p><strong>Editor:</strong> {editeur}. Contato: {contact}.</p><p><strong>Hospedagem:</strong> GitHub Pages, "
+    "GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.</p><p><strong>Dados:"
+    "</strong> as informações de anime e mangá vêm da API pública do AniList. Este site não é afiliado nem endossado "
+    "pelo AniList. Títulos, imagens e marcas pertencem aos seus donos.</p><p><strong>Links:</strong> este site só "
+    "aponta para plataformas legais de streaming e leitura e para lojas. Alguns links são de afiliado.</p>",
+    "<p>Este site não tem contas e não coleta nenhum dado pessoal por conta própria.</p><p>Sua watchlist fica "
+    "guardada apenas no seu navegador (armazenamento local). Ela nunca é enviada aos nossos servidores nem a "
+    "ninguém. Apagar os dados deste site no navegador a exclui.</p><p>Se houver anúncios, nosso parceiro de "
+    "publicidade (por exemplo o Google AdSense) pode usar cookies para medir a audiência e personalizar os anúncios, "
+    "somente com o seu consentimento, que você pode retirar a qualquer momento.</p><p>Links de afiliado podem "
+    "informar à plataforma de destino que você veio deste site.</p><p>As capas são carregadas dos servidores do "
+    "AniList.</p>",
+    "<p>Para contar as visitas usamos o GoatCounter, uma ferramenta sem cookies que não coleta dados pessoais: ela "
+    "registra apenas, de forma anônima, a página vista, o site de origem, o tipo de aparelho e o país.</p>",
+    "Anime", "Mangá", "Manhwa", "Watchlist", "Esta semana", "Próximos animes", "Catálogo", "Novidades no Japão",
+    "Novidades em inglês", "Populares em inglês", "Catálogo", "Minha watchlist", "início", "Ocultar a descrição",
+    "Aviso legal", "Privacidade e cookies",
+    "Só indicamos plataformas legais. Alguns links são de afiliado: podemos receber uma comissão, sem custo extra "
+    "para você.",
+    "Uma ideia para melhorar o site?",
+    "Um bug, uma categoria faltando, uma plataforma para adicionar… Conte pra gente, leva 30 segundos.",
+    "Dar minha opinião", "Publicidade", "Todos", "Buscar um título…", "Buscar um título", "Categorias",
+    "Filtrar por categoria", "Nenhum resultado nesta página.", "Dias",
+    "Isekai", "Shōnen", "Shōjo", "Seinen", "Josei", "Yuri (GL)", "Yaoi (BL)", "Ação", "Aventura", "Comédia",
+    "Romance", "Fantasia", "Slice of life", "Ficção científica", "Mistério", "Terror", "Esportes", "Mecha",
+    "Donghua (chinês)",
+    "Série de TV", "Formato curto", "Filme", "Especial", "OVA", "ONA (web)", "Videoclipe", "Light novel", "One-shot",
+    "Em exibição", "Finalizado", "Ainda não lançado", "Em pausa", "Cancelado", "Em andamento",
+    "Japão", "China", "Coreia do Sul", "Taiwan", "Hoje", "Ontem", "Amanhã", "data desconhecida",
+    "Data a confirmar", "Estreia: {d}", "{n} episódios", "{n} capítulos", "desde {an}", "nº", "Episódio",
+    "episódio", "estimado", " de {total}", "Horário", "horário de Paris", "Página no AniList",
+    "Onde assistir legalmente?", "Onde ler manhwas legalmente?",
+    "Animes: os lançamentos da semana",
+    "Todos os novos episódios de anime, dia a dia, convertidos para o seu fuso horário, com as plataformas legais "
+    "onde assistir.",
+    "Calendário de animes: lançamentos e horários da semana",
+    "Nenhuma exibição encontrada para este período.", "Próximo episódio", "Data de estreia no Japão",
+    "O horário exato será adicionado assim que for conhecido.",
+    "Ainda não há nenhuma plataforma legal indicada para esta série. Esta página será atualizada automaticamente "
+    "assim que um lançamento for anunciado.",
+    "Episódios da semana", "Todos os lançamentos da semana", "Adicionar à minha agenda",
+    "Os próximos episódios entram na sua agenda, com um lembrete 10 minutos antes, e os horários se atualizam "
+    "sozinhos.",
+    "Google Agenda", "Arquivo .ics",
+    "O arquivo .ics só adiciona os episódios já conhecidos, sem atualização automática. Os episódios “estimados” "
+    "são calculados com base no horário da semana anterior.",
+    "Horário estimado (mesmo dia e mesmo horário do episódio anterior), atualizado toda noite. ",
+    "Exibição no Japão, horário convertido automaticamente. ",
+    "A lista desta temporada ainda não está disponível.",
+    "Animes: as próximas séries",
+    "As novas séries e temporadas de anime anunciadas para os próximos três meses.",
+    "Próximos animes: calendário das novas séries", "Nada previsto por enquanto.", "Animes: o catálogo",
+    "Os {n} animes mais populares de todos os tempos, por ordem de popularidade, com as plataformas legais onde "
+    "assistir. Busque um título ou filtre por categoria.",
+    "Catálogo de animes: os mais populares e onde assistir", "Catálogo indisponível no momento.",
+    "Lista indisponível no momento.", "Mangá: novidades no Japão",
+    "As novas séries de mangá que começam no Japão neste mês e no próximo. Os volumes traduzidos costumam sair "
+    "meses ou anos depois.",
+    "Calendário de mangás: novas séries no Japão", "Manhwa: novidades em inglês",
+    "Os manhwas (webtoons coreanos) lançados nos últimos meses e disponíveis legalmente em inglês, do mais recente "
+    "ao mais antigo.",
+    "Novos manhwas e webtoons para ler em inglês", "Manhwa: o catálogo em inglês",
+    "{n} manhwas que dá para ler legalmente em inglês, em andamento ou finalizados, por ordem de popularidade. "
+    "Busque um título ou filtre por categoria.",
+    "Catálogo de manhwas: webtoons para ler legalmente em inglês", "Manhwa: os mais populares, em inglês",
+    "Os manhwas em andamento mais acompanhados, por ordem de popularidade, só os que dá para ler legalmente em "
+    "inglês.",
+    "Manhwas populares para ler legalmente em inglês",
+    "Clique em “+ Watchlist” em um card, ou adicione qualquer título à mão: para assistir, assistindo (com o seu "
+    "episódio) ou assistido. Sua lista fica só neste navegador: sem conta, nada é enviado.",
+    "Carregando…",
+], ["Drama", "Ecchi", "Magical girl", "Música", "Psicológico", "Sobrenatural", "Suspense"])
+
+JOURS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+MOIS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+           "November", "Dezember"]
+SAISONS_DE = {"WINTER": ("Winter", "Januar bis März"), "SPRING": ("Frühling", "April bis Juni"),
+              "SUMMER": ("Sommer", "Juli bis September"), "FALL": ("Herbst", "Oktober bis Dezember")}
+
+DE = _par_ordre([
+    " um ",
+    "Aktualisiert am {date} um {heure} Uhr (Pariser Zeit). Anime- und Mangadaten: {anilist} (inoffizielle Seite, "
+    "nicht mit AniList verbunden). Japanische Sendezeiten werden automatisch umgerechnet; die Verfügbarkeit kann je "
+    "nach Plattform und Land abweichen.",
+    '<strong>Gut zu wissen:</strong> Die Zeiten sind die der japanischen Ausstrahlung, angezeigt in <span '
+    'class="tz">Pariser Zeit</span><span class="tz-note" hidden> (für dich umgerechnet)</span>. Die Tage richten '
+    "sich nach Pariser Zeit. Simulcasts mit deutschen Untertiteln erscheinen meist am selben Tag oder wenige Stunden "
+    "später bei Crunchyroll, Netflix oder anderen Plattformen; deutsche Synchronfassungen kommen später und nicht "
+    "für jede Serie.",
+    "Anime {Saison}",
+    "Alle {n} neuen Anime der Season {Saison} ({mois}): Starttermine, Folgenzahl und legale Plattformen zum "
+    "Anschauen, vom meisterwarteten zum am wenigsten erwarteten.",
+    "Anime {Saison}: die komplette Liste der neuen Anime dieser Season",
+    "Neue Folgen von {titre} laufen in Japan jeden {jour} gegen {heure} Uhr (Pariser Zeit).",
+    "Simulcasts mit Untertiteln erscheinen meist am selben Tag oder wenige Stunden später auf legalen Plattformen. "
+    "Synchronfassungen kommen, falls es sie gibt, einige Wochen später.",
+    "{titre}: Erscheinungsdatum und Uhrzeit der Folgen",
+    "Wann kommt die nächste Folge von {titre}? Erscheinungsdatum und Uhrzeit, umgerechnet in deine Zeitzone, und "
+    "legale Plattformen, um sie mit Untertiteln zu schauen.",
+    "{titre}: Uhrzeit der nächsten Folge",
+    "{titre}: Starttermin",
+    "Starttermin des Anime {titre} ({date}) und legale Plattformen zum Anschauen.",
+    "{titre}: Starttermin des Anime",
+    "<p><strong>Herausgeber:</strong> {editeur}. Kontakt: {contact}.</p><p><strong>Hosting:</strong> GitHub Pages, "
+    "GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA.</p><p><strong>Daten:</strong> Die "
+    "Informationen zu Anime und Manga stammen aus der öffentlichen AniList-API. Diese Seite ist weder mit AniList "
+    "verbunden noch von AniList unterstützt. Titel, Bilder und Marken gehören ihren Inhabern.</p><p><strong>Links:"
+    "</strong> Diese Seite verlinkt nur auf legale Streaming- und Leseplattformen sowie Shops. Einige Links sind "
+    "Affiliate-Links.</p>",
+    "<p>Diese Seite hat keine Konten und sammelt selbst keine personenbezogenen Daten.</p><p>Deine Watchlist wird "
+    "nur in deinem Browser gespeichert (lokaler Speicher). Sie wird nie an unsere Server oder an andere gesendet. "
+    "Wenn du die Daten dieser Seite im Browser löschst, ist sie weg.</p><p>Falls Werbung angezeigt wird, kann unser "
+    "Werbepartner (zum Beispiel Google AdSense) Cookies setzen, um Besucher zu messen und Werbung zu "
+    "personalisieren, nur mit deiner Einwilligung, die du jederzeit widerrufen kannst.</p><p>Über Affiliate-Links "
+    "kann die Zielplattform erfahren, dass du von dieser Seite kommst.</p><p>Coverbilder werden von den Servern von "
+    "AniList geladen.</p>",
+    "<p>Zum Zählen der Besuche nutzen wir GoatCounter, ein Tool ohne Cookies, das keine personenbezogenen Daten "
+    "sammelt: Es erfasst nur anonym die aufgerufene Seite, die verweisende Seite, den Gerätetyp und das Land.</p>",
+    "Anime", "Manga", "Manhwa", "Watchlist", "Diese Woche", "Kommende Anime", "Katalog", "Neu in Japan",
+    "Neu auf Englisch", "Beliebt auf Englisch", "Katalog", "Meine Watchlist", "Startseite",
+    "Beschreibung ausblenden", "Impressum", "Datenschutz und Cookies",
+    "Wir verlinken nur auf legale Plattformen. Einige Links sind Affiliate-Links: Wir erhalten eventuell eine "
+    "Provision, ohne Mehrkosten für dich.",
+    "Eine Idee, um die Seite zu verbessern?",
+    "Ein Fehler, eine fehlende Kategorie, eine Plattform zum Hinzufügen… Sag es uns, es dauert 30 Sekunden.",
+    "Feedback geben", "Werbung", "Alle", "Titel suchen…", "Titel suchen", "Kategorien", "Nach Kategorie filtern",
+    "Keine Ergebnisse auf dieser Seite.", "Tage",
+    "Isekai", "Shōnen", "Shōjo", "Seinen", "Josei", "Yuri (GL)", "Yaoi (BL)", "Action", "Abenteuer", "Komödie",
+    "Romance", "Fantasy", "Slice of Life", "Science-Fiction", "Mystery", "Horror", "Sport", "Mecha",
+    "Donghua (chinesisch)",
+    "TV-Serie", "Kurzformat", "Film", "Special", "OVA", "ONA (Web)", "Musikvideo", "Light Novel", "One-Shot",
+    "Läuft gerade", "Abgeschlossen", "Noch nicht erschienen", "Pausiert", "Abgebrochen", "Laufend",
+    "Japan", "China", "Südkorea", "Taiwan", "Heute", "Gestern", "Morgen", "Datum unbekannt",
+    "Datum noch offen", "Start: {d}", "{n} Folgen", "{n} Kapitel", "seit {an}", "Nr.", "Folge", "Folge",
+    "geschätzt", " von {total}", "Uhrzeit", "Pariser Zeit", "AniList-Seite",
+    "Wo legal schauen?", "Wo Manhwa legal lesen?",
+    "Anime: die Neuerscheinungen der Woche",
+    "Alle neuen Anime-Folgen Tag für Tag, umgerechnet in deine Zeitzone, mit den legalen Plattformen zum Anschauen.",
+    "Anime-Kalender: Neuerscheinungen und Uhrzeiten der Woche",
+    "Für diesen Zeitraum wurden keine Ausstrahlungen gefunden.", "Nächste Folge", "Starttermin in Japan",
+    "Die genaue Uhrzeit wird ergänzt, sobald sie bekannt ist.",
+    "Für diese Serie ist noch keine legale Plattform angegeben. Diese Seite wird automatisch aktualisiert, sobald "
+    "eine Veröffentlichung angekündigt wird.",
+    "Folgen der Woche", "Alle Neuerscheinungen der Woche", "Zu meinem Kalender hinzufügen",
+    "Die nächsten Folgen werden zu deinem Kalender hinzugefügt, mit einer Erinnerung 10 Minuten vorher, und die "
+    "Uhrzeiten aktualisieren sich von selbst.",
+    "Google Kalender", ".ics-Datei",
+    "Die .ics-Datei fügt nur bereits bekannte Folgen hinzu, ohne automatische Aktualisierung. „Geschätzte“ Folgen "
+    "werden anhand der Uhrzeit der Vorwoche berechnet.",
+    "Geschätzte Uhrzeit (gleicher Tag und gleiche Uhrzeit wie die vorige Folge), jede Nacht aktualisiert. ",
+    "Ausstrahlung in Japan, Uhrzeit automatisch umgerechnet. ",
+    "Die Liste dieser Season ist noch nicht verfügbar.",
+    "Anime: die kommenden Serien",
+    "Die neuen Anime-Serien und -Staffeln, die für die nächsten drei Monate angekündigt sind.",
+    "Kommende Anime: Kalender der neuen Serien", "Derzeit nichts geplant.", "Anime: der Katalog",
+    "Die {n} beliebtesten Anime aller Zeiten, nach Beliebtheit sortiert, mit den legalen Plattformen zum "
+    "Anschauen. Suche einen Titel oder filtere nach Kategorie.",
+    "Anime-Katalog: die beliebtesten und wo man sie schaut", "Katalog derzeit nicht verfügbar.",
+    "Liste derzeit nicht verfügbar.", "Manga: Neues aus Japan",
+    "Die neuen Mangaserien, die diesen und nächsten Monat in Japan starten. Übersetzte Bände erscheinen meist "
+    "Monate oder Jahre später.",
+    "Manga-Kalender: neue Serien in Japan", "Manhwa: neu auf Englisch",
+    "Manhwa (koreanische Webtoons), die in den letzten Monaten gestartet sind und legal auf Englisch verfügbar "
+    "sind, die neuesten zuerst.",
+    "Neue Manhwa und Webtoons zum Lesen auf Englisch", "Manhwa: der Katalog auf Englisch",
+    "{n} Manhwa, die man legal auf Englisch lesen kann, laufend oder abgeschlossen, nach Beliebtheit sortiert. "
+    "Suche einen Titel oder filtere nach Kategorie.",
+    "Manhwa-Katalog: Webtoons legal auf Englisch lesen", "Manhwa: die beliebtesten, auf Englisch",
+    "Die meistverfolgten laufenden Manhwa, nach Beliebtheit sortiert, nur solche, die man legal auf Englisch "
+    "lesen kann.",
+    "Beliebte Manhwa legal auf Englisch lesen",
+    "Klicke auf einer Karte auf „+ Watchlist“ oder füge einen beliebigen Titel von Hand hinzu: noch schauen, am "
+    "Schauen (mit deiner Folge) oder gesehen. Deine Liste bleibt nur in diesem Browser: kein Konto, nichts wird "
+    "gesendet.",
+    "Wird geladen…",
+], ["Drama", "Ecchi", "Magical Girl", "Musik", "Psychologisch", "Übernatürlich", "Thriller"])
+
+JOURS_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+MOIS_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
+           "November", "Desember"]
+SAISONS_ID = {"WINTER": ("musim dingin", "Januari–Maret"), "SPRING": ("musim semi", "April–Juni"),
+              "SUMMER": ("musim panas", "Juli–September"), "FALL": ("musim gugur", "Oktober–Desember")}
+
+ID = _par_ordre([
+    " pukul ",
+    "Diperbarui pada {date} pukul {heure} (waktu Paris). Data anime dan manga: {anilist} (situs tidak resmi, tidak "
+    "berafiliasi dengan AniList). Jam tayang Jepang dikonversi otomatis; ketersediaan bisa berbeda menurut platform "
+    "dan negara.",
+    '<strong>Perlu diketahui:</strong> jam yang tercantum adalah jam tayang di Jepang, ditampilkan dalam <span '
+    'class="tz">waktu Paris</span><span class="tz-note" hidden> (sudah dikonversi untukmu)</span>. Pembagian hari '
+    "mengikuti waktu Paris. Simulcast bersubtitle biasanya hadir di hari yang sama atau beberapa jam kemudian di "
+    "Crunchyroll, Netflix, atau platform lain; versi dubbing datang belakangan, dan tidak untuk semua seri.",
+    "Anime {saison}",
+    "Semua {n} anime baru {saison} ({mois}): tanggal tayang, jumlah episode, dan platform legal untuk "
+    "menontonnya, dari yang paling dinanti.",
+    "Anime {saison}: daftar lengkap anime baru musim ini",
+    "Episode baru {titre} tayang di Jepang setiap hari {jour} sekitar pukul {heure} (waktu Paris).",
+    "Simulcast bersubtitle biasanya hadir di hari yang sama atau beberapa jam kemudian di platform legal. Versi "
+    "dubbing, jika ada, datang beberapa minggu kemudian.",
+    "{titre}: tanggal dan jam tayang episode",
+    "Kapan episode berikutnya {titre} rilis? Tanggal dan jam tayang, dikonversi ke zona waktumu, serta platform "
+    "legal untuk menontonnya dengan subtitle.",
+    "{titre}: jam tayang episode berikutnya",
+    "{titre}: tanggal tayang",
+    "Tanggal tayang anime {titre} ({date}) dan platform legal untuk menontonnya.",
+    "{titre}: tanggal tayang anime",
+    "<p><strong>Penerbit:</strong> {editeur}. Kontak: {contact}.</p><p><strong>Hosting:</strong> GitHub Pages, "
+    "GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Amerika Serikat.</p><p><strong>Data:"
+    "</strong> informasi anime dan manga berasal dari API publik AniList. Situs ini tidak berafiliasi dengan dan "
+    "tidak didukung oleh AniList. Judul, gambar, dan merek dagang adalah milik pemiliknya.</p><p><strong>Tautan:"
+    "</strong> situs ini hanya menautkan ke platform streaming dan baca yang legal serta toko. Beberapa tautan "
+    "adalah tautan afiliasi.</p>",
+    "<p>Situs ini tidak memiliki akun dan tidak mengumpulkan data pribadi apa pun.</p><p>Watchlist-mu hanya "
+    "disimpan di browsermu (penyimpanan lokal). Watchlist tidak pernah dikirim ke server kami atau ke siapa pun. "
+    "Menghapus data situs ini di browser akan menghapusnya.</p><p>Jika iklan ditampilkan, mitra iklan kami "
+    "(misalnya Google AdSense) dapat memakai cookie untuk mengukur pengunjung dan mempersonalisasi iklan, hanya "
+    "dengan persetujuanmu, yang bisa kamu tarik kapan saja.</p><p>Tautan afiliasi dapat memberi tahu platform "
+    "tujuan bahwa kamu datang dari situs ini.</p><p>Gambar sampul dimuat dari server AniList.</p>",
+    "<p>Untuk menghitung kunjungan kami memakai GoatCounter, alat tanpa cookie yang tidak mengumpulkan data pribadi: "
+    "hanya mencatat secara anonim halaman yang dilihat, situs perujuk, jenis perangkat, dan negara.</p>",
+    "Anime", "Manga", "Manhwa", "Watchlist", "Minggu ini", "Anime mendatang", "Katalog", "Baru di Jepang",
+    "Baru dalam bahasa Inggris", "Populer dalam bahasa Inggris", "Katalog", "Watchlist saya", "beranda",
+    "Sembunyikan deskripsi", "Informasi hukum", "Privasi dan cookie",
+    "Kami hanya menautkan ke platform legal. Beberapa tautan adalah tautan afiliasi: kami mungkin mendapat komisi, "
+    "tanpa biaya tambahan untukmu.",
+    "Punya ide untuk memperbaiki situs ini?",
+    "Bug, kategori yang kurang, platform yang perlu ditambahkan… Beri tahu kami, hanya 30 detik.",
+    "Beri masukan", "Iklan", "Semua", "Cari judul…", "Cari judul", "Kategori", "Saring menurut kategori",
+    "Tidak ada hasil di halaman ini.", "Hari",
+    "Isekai", "Shōnen", "Shōjo", "Seinen", "Josei", "Yuri (GL)", "Yaoi (BL)", "Aksi", "Petualangan", "Komedi",
+    "Romansa", "Fantasi", "Slice of life", "Fiksi ilmiah", "Misteri", "Horor", "Olahraga", "Mecha",
+    "Donghua (Tiongkok)",
+    "Serial TV", "Format pendek", "Film", "Spesial", "OVA", "ONA (web)", "Video musik", "Light novel", "One-shot",
+    "Sedang tayang", "Selesai", "Belum rilis", "Hiatus", "Dibatalkan", "Berlanjut",
+    "Jepang", "Tiongkok", "Korea Selatan", "Taiwan", "Hari ini", "Kemarin", "Besok", "tanggal belum diketahui",
+    "Tanggal belum pasti", "Mulai: {d}", "{n} episode", "{n} chapter", "sejak {an}", "No.", "Episode", "episode",
+    "perkiraan", " dari {total}", "Jam", "waktu Paris", "Halaman AniList",
+    "Nonton legal di mana?", "Baca manhwa legal di mana?",
+    "Anime: jadwal rilis minggu ini",
+    "Semua episode anime baru hari demi hari, dikonversi ke zona waktumu, beserta platform legal untuk menontonnya.",
+    "Kalender anime: rilis dan jam tayang minggu ini",
+    "Tidak ada penayangan untuk periode ini.", "Episode berikutnya", "Tanggal tayang di Jepang",
+    "Jam pastinya akan ditambahkan begitu diketahui.",
+    "Belum ada platform legal untuk seri ini. Halaman ini akan diperbarui otomatis begitu penayangan diumumkan.",
+    "Episode minggu ini", "Semua rilis minggu ini", "Tambahkan ke kalenderku",
+    "Episode berikutnya ditambahkan ke kalendermu, dengan pengingat 10 menit sebelumnya, dan jamnya diperbarui "
+    "otomatis.",
+    "Google Kalender", "File .ics",
+    "File .ics hanya menambahkan episode yang sudah diketahui, tanpa pembaruan otomatis. Episode “perkiraan” "
+    "dihitung dari jam tayang minggu sebelumnya.",
+    "Jam perkiraan (hari dan jam yang sama dengan episode sebelumnya), diperbarui setiap malam. ",
+    "Tayang di Jepang, jam dikonversi otomatis. ",
+    "Daftar musim ini belum tersedia.",
+    "Anime: seri mendatang",
+    "Seri dan musim anime baru yang diumumkan untuk tiga bulan ke depan.",
+    "Anime mendatang: kalender seri baru", "Belum ada jadwal untuk saat ini.", "Anime: katalog",
+    "{n} anime terpopuler sepanjang masa, diurutkan menurut popularitas, beserta platform legal untuk menontonnya. "
+    "Cari judul atau saring menurut kategori.",
+    "Katalog anime: yang terpopuler dan tempat menontonnya", "Katalog belum tersedia saat ini.",
+    "Daftar belum tersedia saat ini.", "Manga: seri baru di Jepang",
+    "Seri manga baru yang mulai terbit di Jepang bulan ini dan bulan depan. Volume terjemahan biasanya terbit "
+    "berbulan-bulan atau bertahun-tahun kemudian.",
+    "Kalender manga: seri baru di Jepang", "Manhwa: baru dalam bahasa Inggris",
+    "Manhwa (webtoon Korea) yang rilis beberapa bulan terakhir dan bisa dibaca legal dalam bahasa Inggris, dari "
+    "yang terbaru.",
+    "Manhwa dan webtoon baru untuk dibaca dalam bahasa Inggris", "Manhwa: katalog dalam bahasa Inggris",
+    "{n} manhwa yang bisa dibaca legal dalam bahasa Inggris, berlanjut atau selesai, diurutkan menurut popularitas. "
+    "Cari judul atau saring menurut kategori.",
+    "Katalog manhwa: webtoon untuk dibaca legal dalam bahasa Inggris", "Manhwa: terpopuler, dalam bahasa Inggris",
+    "Manhwa berlanjut yang paling banyak diikuti, diurutkan menurut popularitas, hanya yang bisa dibaca legal dalam "
+    "bahasa Inggris.",
+    "Manhwa populer untuk dibaca legal dalam bahasa Inggris",
+    "Klik “+ Watchlist” pada kartu, atau tambahkan judul apa pun secara manual: mau ditonton, sedang ditonton "
+    "(dengan episodemu), atau sudah ditonton. Daftarmu hanya ada di browser ini: tanpa akun, tidak ada yang dikirim.",
+    "Memuat…",
+], ["Drama", "Ecchi", "Magical girl", "Musik", "Psikologis", "Supernatural", "Thriller"])
+
+TRAD = {"en": EN, "zh": ZH, "nl": NL, "es": ES, "pt": PT, "de": DE, "id": ID}
+JOURS_L = {"en": JOURS_EN, "zh": JOURS_ZH, "nl": JOURS_NL, "es": JOURS_ES, "pt": JOURS_PT, "de": JOURS_DE,
+           "id": JOURS_ID}
+MOIS_L = {"en": MOIS_EN, "zh": MOIS_ZH, "nl": MOIS_NL, "es": MOIS_ES, "pt": MOIS_PT, "de": MOIS_DE, "id": MOIS_ID}
+SAISONS_L = {"en": SAISONS_EN, "zh": SAISONS_ZH, "nl": SAISONS_NL, "es": SAISONS_ES, "pt": SAISONS_PT,
+             "de": SAISONS_DE, "id": SAISONS_ID}

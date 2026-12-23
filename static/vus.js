@@ -83,6 +83,98 @@ var TRAD_JS = {
     ' à ': ' om ', 'votre heure locale': 'jouw lokale tijd'
   }
 };
+// Espagnol, portugais, allemand, indonésien : même ordre que le dictionnaire chinois ci-dessus.
+(function () {
+  var cles = Object.keys(TRAD_JS.zh);
+  function ordre(l) { var d = {}; cles.forEach(function (k, i) { d[k] = l[i]; }); return d; }
+  function html(sum, p1, p2, p3, p4, lien, copier, fichier, coller, codeLbl, importer, choisir) {
+    return ['<summary>⇄ ' + sum + '</summary>', '<p class="petit">' + p1, p2, p3, p4 + '</p>',
+      '<div class="boutons-transfert"><button type="button" class="filtre" aria-pressed="true" data-action="lien">' + lien + '</button><button type="button" class="filtre" data-action="copier">' + copier + '</button>',
+      '<button type="button" class="filtre" data-action="fichier">' + fichier + '</button></div>',
+      '<textarea class="code-transfert" rows="3" placeholder="' + coller + '" aria-label="' + codeLbl + '"></textarea>',
+      '<div class="boutons-transfert"><button type="button" class="filtre" aria-pressed="true" data-action="importer">' + importer + '</button>',
+      '<label class="filtre">' + choisir + '<input type="file" accept=".json,.txt,application/json,text/plain" hidden></label></div>'];
+  }
+  TRAD_JS.es = ordre(['✓ En mi watchlist', 'Buscar en mi watchlist…', 'Buscar en mi watchlist', 'Anime', 'Manga', 'Manhwa'].concat(
+    html('Pasar mi watchlist a otro dispositivo', 'Lo más fácil: toca «Compartir enlace», envíatelo (mensaje, correo…) ',
+      'y ábrelo en el otro dispositivo: la watchlist se importa sola. ',
+      'Si no, copia el código o descarga el archivo, pégalo o elígelo en el otro dispositivo y toca «Importar». ',
+      'Los títulos se añaden a la lista existente; para un mismo título se guarda la versión más reciente.',
+      'Compartir enlace', 'Copiar mi código', 'Descargar el archivo', 'Pega aquí el código de tu otro dispositivo…',
+      'Código de transferencia', 'Importar', 'Elegir un archivo'),
+    ['Enlace o código no reconocido. Comprueba que esté completo.', ' título(s) importado(s).', 'Nada nuevo que importar.',
+     'Código o archivo no reconocido. Comprueba que esté completo.', 'Mi watchlist de KoyomiAsia',
+     'Elige dónde enviar el enlace y ábrelo en el otro dispositivo.', '¡Enlace copiado! Ábrelo en el otro dispositivo.',
+     'Enlace mostrado arriba: cópialo a mano.', '¡Código copiado! Pégalo en tu otro dispositivo.', 'Código mostrado arriba: cópialo a mano.',
+     'Archivo descargado.', '+ Añadir un título que no está en el sitio', 'Título', 'ej. Frieren', 'Estado',
+     'Por ver', 'Viendo', 'Visto', 'Vistos', 'Episodio / capítulo', 'ej. 12', 'Temporada / tomo', 'ej. 2',
+     'Total (opcional)', 'ej. 24', 'Enlace (opcional)', 'Añadir', ' · añadido el ', 'es-ES',
+     'Temporada ', 'Tomo ', 'Temporada', 'Tomo', 'Número de temporada', 'Número de tomo', 'Episodio', 'Capítulo',
+     'Sin empezar', 'Episodio ', 'Capítulo ', 'Mi enlace', 'Ficha de AniList', 'Quitar', 'Todos', 'Anime',
+     'Categorías', 'Filtrar por categoría', 'Ningún título coincide con la búsqueda.',
+     'Tu watchlist está vacía. Haz clic en «+ Watchlist» en una tarjeta, o añade un título con el formulario de arriba.',
+     'Mostrar la descripción', 'Ocultar la descripción', ' a las ', 'tu hora local']));
+  TRAD_JS.pt = ordre(['✓ Na minha watchlist', 'Buscar na minha watchlist…', 'Buscar na minha watchlist', 'Anime', 'Mangá', 'Manhwa'].concat(
+    html('Passar minha watchlist para outro aparelho', 'O mais fácil: toque em “Compartilhar link”, envie para você mesmo (mensagem, e-mail…) ',
+      'e abra no outro aparelho: a watchlist é importada sozinha. ',
+      'Ou copie o código ou baixe o arquivo, cole ou escolha no outro aparelho e toque em “Importar”. ',
+      'Os títulos são adicionados à lista existente; para um mesmo título, fica a versão mais recente.',
+      'Compartilhar link', 'Copiar meu código', 'Baixar o arquivo', 'Cole aqui o código do seu outro aparelho…',
+      'Código de transferência', 'Importar', 'Escolher um arquivo'),
+    ['Link ou código não reconhecido. Verifique se está completo.', ' título(s) importado(s).', 'Nada novo para importar.',
+     'Código ou arquivo não reconhecido. Verifique se está completo.', 'Minha watchlist do KoyomiAsia',
+     'Escolha onde enviar o link e abra no outro aparelho.', 'Link copiado! Abra no outro aparelho.',
+     'Link exibido acima: copie à mão.', 'Código copiado! Cole no seu outro aparelho.', 'Código exibido acima: copie à mão.',
+     'Arquivo baixado.', '+ Adicionar um título que não está no site', 'Título', 'ex.: Frieren', 'Status',
+     'Para assistir', 'Assistindo', 'Assistido', 'Assistidos', 'Episódio / capítulo', 'ex.: 12', 'Temporada / volume', 'ex.: 2',
+     'Total (opcional)', 'ex.: 24', 'Link (opcional)', 'Adicionar', ' · adicionado em ', 'pt-BR',
+     'Temporada ', 'Volume ', 'Temporada', 'Volume', 'Número da temporada', 'Número do volume', 'Episódio', 'Capítulo',
+     'Não começado', 'Episódio ', 'Capítulo ', 'Meu link', 'Página no AniList', 'Remover', 'Todos', 'Anime',
+     'Categorias', 'Filtrar por categoria', 'Nenhum título corresponde à busca.',
+     'Sua watchlist está vazia. Clique em “+ Watchlist” em um card, ou adicione um título com o formulário acima.',
+     'Mostrar a descrição', 'Ocultar a descrição', ' às ', 'seu horário local']));
+  TRAD_JS.de = ordre(['✓ In meiner Watchlist', 'In meiner Watchlist suchen…', 'In meiner Watchlist suchen', 'Anime', 'Manga', 'Manhwa'].concat(
+    html('Meine Watchlist auf ein anderes Gerät übertragen', 'Am einfachsten: Tippe auf „Link teilen“, schick ihn dir selbst (Nachricht, E-Mail…) ',
+      'und öffne ihn auf dem anderen Gerät: Die Watchlist wird automatisch importiert. ',
+      'Oder kopiere den Code bzw. lade die Datei herunter, füge sie auf dem anderen Gerät ein oder wähle sie aus und tippe auf „Importieren“. ',
+      'Die Titel werden zur bestehenden Liste hinzugefügt; beim selben Titel bleibt die neueste Version erhalten.',
+      'Link teilen', 'Meinen Code kopieren', 'Datei herunterladen', 'Füge hier den Code deines anderen Geräts ein…',
+      'Übertragungscode', 'Importieren', 'Datei auswählen'),
+    ['Link oder Code nicht erkannt. Prüfe, ob er vollständig ist.', ' Titel importiert.', 'Nichts Neues zu importieren.',
+     'Code oder Datei nicht erkannt. Prüfe, ob alles vollständig ist.', 'Meine KoyomiAsia-Watchlist',
+     'Wähle, wohin du den Link schickst, und öffne ihn auf dem anderen Gerät.', 'Link kopiert! Öffne ihn auf dem anderen Gerät.',
+     'Link steht oben: Kopiere ihn von Hand.', 'Code kopiert! Füge ihn auf deinem anderen Gerät ein.', 'Code steht oben: Kopiere ihn von Hand.',
+     'Datei heruntergeladen.', '+ Einen Titel hinzufügen, der nicht auf der Seite ist', 'Titel', 'z. B. Frieren', 'Status',
+     'Noch schauen', 'Am Schauen', 'Gesehen', 'Gesehen', 'Folge / Kapitel', 'z. B. 12', 'Staffel / Band', 'z. B. 2',
+     'Gesamtzahl (optional)', 'z. B. 24', 'Link (optional)', 'Hinzufügen', ' · hinzugefügt am ', 'de-DE',
+     'Staffel ', 'Band ', 'Staffel', 'Band', 'Staffelnummer', 'Bandnummer', 'Folge', 'Kapitel',
+     'Nicht begonnen', 'Folge ', 'Kapitel ', 'Mein Link', 'AniList-Seite', 'Entfernen', 'Alle', 'Anime',
+     'Kategorien', 'Nach Kategorie filtern', 'Kein Titel passt zur Suche.',
+     'Deine Watchlist ist leer. Klicke auf einer Karte auf „+ Watchlist“ oder füge einen Titel mit dem Formular oben hinzu.',
+     'Beschreibung einblenden', 'Beschreibung ausblenden', ' um ', 'deine Ortszeit']));
+  TRAD_JS.id = ordre(['✓ Ada di watchlist', 'Cari di watchlist saya…', 'Cari di watchlist saya', 'Anime', 'Manga', 'Manhwa'].concat(
+    html('Pindahkan watchlist ke perangkat lain', 'Cara termudah: ketuk “Bagikan tautan”, kirim ke dirimu sendiri (pesan, email…) ',
+      'lalu buka di perangkat lain: watchlist akan terimpor otomatis. ',
+      'Atau salin kodenya atau unduh filenya, lalu tempel atau pilih di perangkat lain dan ketuk “Impor”. ',
+      'Judul ditambahkan ke daftar yang sudah ada; untuk judul yang sama, versi terbaru yang disimpan.',
+      'Bagikan tautan', 'Salin kode saya', 'Unduh file', 'Tempel kode dari perangkat lainmu di sini…',
+      'Kode transfer', 'Impor', 'Pilih file'),
+    ['Tautan atau kode tidak dikenali. Pastikan sudah lengkap.', ' judul diimpor.', 'Tidak ada yang baru untuk diimpor.',
+     'Kode atau file tidak dikenali. Pastikan sudah lengkap.', 'Watchlist KoyomiAsia saya',
+     'Pilih tujuan pengiriman tautan, lalu buka di perangkat lain.', 'Tautan disalin! Buka di perangkat lain.',
+     'Tautan ada di atas: salin secara manual.', 'Kode disalin! Tempel di perangkat lainmu.', 'Kode ada di atas: salin secara manual.',
+     'File diunduh.', '+ Tambahkan judul yang tidak ada di situs', 'Judul', 'mis. Frieren', 'Status',
+     'Mau ditonton', 'Sedang ditonton', 'Sudah ditonton', 'Sudah ditonton', 'Episode / chapter', 'mis. 12', 'Season / volume', 'mis. 2',
+     'Jumlah total (opsional)', 'mis. 24', 'Tautan (opsional)', 'Tambah', ' · ditambahkan ', 'id-ID',
+     'Season ', 'Vol. ', 'Season', 'Volume', 'Nomor season', 'Nomor volume', 'Episode', 'Chapter',
+     'Belum mulai', 'Episode ', 'Chapter ', 'Tautan saya', 'Halaman AniList', 'Hapus', 'Semua', 'Anime',
+     'Kategori', 'Saring menurut kategori', 'Tidak ada judul yang cocok.',
+     'Watchlist-mu masih kosong. Klik “+ Watchlist” pada kartu, atau tambahkan judul dengan formulir di atas.',
+     'Tampilkan deskripsi', 'Sembunyikan deskripsi', ' pukul ', 'waktu lokalmu']));
+  Object.keys(TRAD_JS).forEach(function (l) {
+    if (Object.keys(TRAD_JS[l]).some(function (k) { return TRAD_JS[l][k] === undefined; })) console.warn('TRAD_JS incomplet : ' + l);
+  });
+})();
 // Menu des langues : se ferme quand on clique ailleurs.
 document.addEventListener('click', function (ev) {
   document.querySelectorAll('details.langue[open]').forEach(function (d) { if (!d.contains(ev.target)) d.removeAttribute('open'); });

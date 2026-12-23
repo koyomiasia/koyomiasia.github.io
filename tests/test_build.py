@@ -186,6 +186,19 @@ class TestSite(unittest.TestCase):
         self.assertIn('<a href="index.html" hreflang="fr" lang="fr" aria-current=true>', self.semaine)
         self.assertIn('<a href="../zh/index.html" hreflang="zh-Hant" lang="zh-Hant" aria-current=true>', zh)
 
+    def test_espagnol_portugais_allemand_indonesien(self):
+        attendu = {"es": ("miércoles, 16 de diciembre de 2026", "Anime: los estrenos de la semana"),
+                   "pt": ("quarta-feira, 16 de dezembro de 2026", "Animes: os lançamentos da semana"),
+                   "de": ("Mittwoch, 16. Dezember 2026", "Anime: die Neuerscheinungen der Woche"),
+                   "id": ("Rabu 16 Desember 2026", "Anime: jadwal rilis minggu ini")}
+        for code, (date, titre) in attendu.items():
+            page = (self.dossier / code / "index.html").read_text(encoding="utf-8")
+            self.assertIn(date, page, code)
+            self.assertIn(titre, page, code)
+            self.assertNotIn("Où regarder", page, code)
+            self.assertTrue((self.dossier / code / "anime-hiver-2027.html").exists(), code)
+            self.assertIn(f'drapeau-{code}.svg', self.semaine)
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)

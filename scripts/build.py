@@ -33,8 +33,12 @@ from traductions import TRAD, JOURS_L, MOIS_L, SAISONS_L  # noqa: E402
 LANGUES_SITE = {
     "fr": {"nom_long": "Français", "dossier": "", "html": "fr", "locale": "fr_FR", "nom": "FR", "video": "french", "lecture": "FR"},
     "en": {"nom_long": "English", "dossier": "en/", "html": "en", "locale": "en_US", "nom": "EN", "video": "english", "lecture": "EN"},
-    "zh": {"nom_long": "繁體中文", "dossier": "zh/", "html": "zh-Hant", "locale": "zh_TW", "nom": "中文", "video": "chinese", "lecture": "EN"},
+    "es": {"nom_long": "Español", "dossier": "es/", "html": "es", "locale": "es_ES", "nom": "ES", "video": "spanish", "lecture": "EN"},
+    "pt": {"nom_long": "Português", "dossier": "pt/", "html": "pt-BR", "locale": "pt_BR", "nom": "PT", "video": "portuguese", "lecture": "EN"},
+    "de": {"nom_long": "Deutsch", "dossier": "de/", "html": "de", "locale": "de_DE", "nom": "DE", "video": "german", "lecture": "EN"},
     "nl": {"nom_long": "Nederlands", "dossier": "nl/", "html": "nl", "locale": "nl_NL", "nom": "NL", "video": "english", "lecture": "EN"},
+    "id": {"nom_long": "Bahasa Indonesia", "dossier": "id/", "html": "id", "locale": "id_ID", "nom": "ID", "video": "english", "lecture": "EN"},
+    "zh": {"nom_long": "繁體中文", "dossier": "zh/", "html": "zh-Hant", "locale": "zh_TW", "nom": "中文", "video": "chinese", "lecture": "EN"},
 }
 # Langue de la page en cours de génération, changée par construire().
 LANGUE = "fr"
@@ -233,9 +237,15 @@ def date_txt(d: dt.date, avec_jour: bool = True) -> str:
     if LANGUE == "zh":
         txt = f"{d.year}年{d.month}月{d.day}日"
         return f"{txt} {jour}" if avec_jour else txt
-    if LANGUE == "nl":
+    if LANGUE in ("nl", "id"):
         txt = f"{d.day} {mois} {d.year}"
         return f"{jour} {txt}" if avec_jour else txt
+    if LANGUE in ("es", "pt"):
+        txt = f"{d.day} de {mois} de {d.year}"
+        return f"{jour}, {txt}" if avec_jour else txt
+    if LANGUE == "de":
+        txt = f"{d.day}. {mois} {d.year}"
+        return f"{jour}, {txt}" if avec_jour else txt
     txt = f"{mois} {d.day}, {d.year}"
     return f"{jour}, {txt}" if avec_jour else txt
 
@@ -243,6 +253,8 @@ def date_txt(d: dt.date, avec_jour: bool = True) -> str:
 def mois_txt(m: int, annee: int) -> str:
     if LANGUE == "zh":
         return f"{annee}年{m}月"
+    if LANGUE in ("es", "pt"):
+        return f"{MOIS_L[LANGUE][m - 1]} de {annee}"
     return f"{(MOIS if fr() else MOIS_L[LANGUE])[m - 1]} {annee}"
 
 
