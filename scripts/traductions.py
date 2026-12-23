@@ -893,6 +893,12 @@ ID = _par_ordre([
     "Memuat…",
 ], ["Drama", "Ecchi", "Magical girl", "Musik", "Psikologis", "Supernatural", "Thriller"])
 
+# Ajouts postérieurs (hors de l'ordre des listes ci-dessus).
+for _dico, _txt in ((EN, " (Japan date)"), (ZH, "（日本日期）"), (NL, " (datum in Japan)"),
+                    (ES, " (fecha en Japón)"), (PT, " (data no Japão)"), (DE, " (Datum in Japan)"),
+                    (ID, " (tanggal di Jepang)")):
+    _dico[" (date au Japon)"] = _txt
+
 TRAD = {"en": EN, "zh": ZH, "nl": NL, "es": ES, "pt": PT, "de": DE, "id": ID}
 JOURS_L = {"en": JOURS_EN, "zh": JOURS_ZH, "nl": JOURS_NL, "es": JOURS_ES, "pt": JOURS_PT, "de": JOURS_DE,
            "id": JOURS_ID}

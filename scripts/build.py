@@ -275,6 +275,31 @@ def date_floue(sd: dict | None) -> tuple[dt.date | None, str]:
     return dt.date(y, 1, 1), str(y)
 
 
+def debut_anime(m: dict, tz) -> tuple[dt.date | None, str, "str | Brut"]:
+    """Date de début d'un anime : (date, texte simple, texte affiché).
+
+    AniList donne startDate à la date japonaise, sans heure. Les animes de fin de soirée passent
+    souvent après minuit au Japon, donc la veille en France. Quand l'heure exacte du 1er épisode
+    est connue, on prend la date à l'heure de Paris (convertie en JS pour les visiteurs étrangers).
+    """
+    nae = m.get("nextAiringEpisode") or {}
+    if nae.get("airingAt") and nae.get("episode") == 1:
+        q = dt.datetime.fromtimestamp(nae["airingAt"], tz)
+        txt = date_txt(q.date(), avec_jour=False)
+        return q.date(), txt, Brut(f'<time class="d" datetime="{q.isoformat()}">{e(txt)}</time>')
+    d, txt = date_floue(m.get("startDate"))
+    sd = m.get("startDate") or {}
+    if d and sd.get("month") and sd.get("day"):
+        return d, txt, txt + t(" (date au Japon)")
+    return d, txt, txt
+
+
+def debut_html(affiche: "str | Brut") -> Brut:
+    """« Début : … » prêt pour les détails d'une carte."""
+    modele = e(t("Début : {d}"))
+    return Brut(modele.replace("{d}", affiche if isinstance(affiche, Brut) else e(affiche)))
+
+
 SAISONS = {"WINTER": ("hiver", "janvier à mars"), "SPRING": ("printemps", "avril à juin"),
            "SUMMER": ("été", "juillet à septembre"), "FALL": ("automne", "octobre à décembre")}
 PAGE_SAISON: list[tuple[str, str]] = []  # (fichier, libellé) de la page saison, rempli par construire()
@@ -809,9 +834,9 @@ def page_saison(cfg, plats, saison: dict, maj) -> str:
     gardes = [m for m in saison.get("medias", []) if garder(m, cfg) and m.get("format") != "MUSIC"]
     cartes = []
     for m in gardes:
-        _, debut = date_floue(m.get("startDate"))
+        _, _, debut = debut_anime(m, maj.tzinfo)
         nb = t("{n} épisodes").format(n=m["episodes"]) if m.get("episodes") else ""
-        cartes.append(carte(plats, m, [t("Début : {d}").format(d=debut), fmt(m.get("format")), nb]))
+        cartes.append(carte(plats, m, [debut_html(debut), fmt(m.get("format")), nb]))
     if not cartes:
         contenu = f'<p class="vide">{e(t("La liste de cette saison n’est pas encore disponible."))}</p>'
     else:
@@ -842,7 +867,7 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
         q = dt.datetime.fromtimestamp(nae["airingAt"], tz)
         if q >= maj:
             prochain = (q, nae.get("episode"))
-    _, debut_txt = date_floue(m.get("startDate"))
+    _, debut_txt, debut_aff = debut_anime(m, tz)
     format_txt = fmt(m.get("format"))
     statut = t(STATUTS.get(m.get("status"), ""))
 
@@ -856,7 +881,7 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
             f'<p><strong>{heure(q, complet=True)}</strong> ({tz_label()})</p></section>')
     elif m.get("status") == "NOT_YET_RELEASED":
         blocs.append(
-            f'<section class="prochain"><h2>{e(t("Date de sortie au Japon"))}</h2><p class="gros">{e(cap(debut_txt))}</p>'
+            f'<section class="prochain"><h2>{e(t("Date de sortie au Japon"))}</h2><p class="gros">{e(cap(date_floue(m.get("startDate"))[1]))}</p>'
             f"<p>{e(t('L’heure exacte sera ajoutée dès qu’elle sera connue.'))}</p></section>")
 
     texte = []
@@ -878,7 +903,7 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
         blocs.append(f'<p class="texte-fiche">{e(" ".join(texte))}</p>')
 
     details = [format_txt, statut, t("{n} épisodes").format(n=total) if total else "",
-               t("Début : {d}").format(d=debut_txt), pays_txt(m.get("countryOfOrigin"))]
+               debut_html(debut_aff), pays_txt(m.get("countryOfOrigin"))]
     blocs.insert(0, f'<div class="grille fiche-carte">{carte(plats, m, details, liens, lien_fiche=False)}</div>')
 
     if eps:
@@ -944,7 +969,10 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
             continue
         if type_media == "MANGA" and m.get("format") == "NOVEL":
             continue  # les light novels ne sont pas des mangas
-        quand, txt = date_floue(m.get("startDate"))
+        if type_media == "ANIME":
+            quand, _, txt = debut_anime(m, maj.tzinfo)
+        else:
+            quand, txt = date_floue(m.get("startDate"))
         items.append((quand or dt.date.max, txt, m))
     items.sort(key=lambda x: (x[0], -(x[2].get("popularity") or 0)))
     if recents_d_abord:
@@ -953,7 +981,7 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
     par_mois: dict[str, list] = {}
     for quand, txt, m in items:
         cle = cap(mois_txt(quand.month, quand.year)) if quand != dt.date.max else t("Date à confirmer")
-        details = [t("Début : {d}").format(d=txt), fmt(m.get("format")), pays_txt(m.get("countryOfOrigin"))]
+        details = [debut_html(txt), fmt(m.get("format")), pays_txt(m.get("countryOfOrigin"))]
         if type_media == "MANGA":
             details.append(t("En cours") if m.get("status") == "RELEASING" else "")
         par_mois.setdefault(cle, []).append(carte(plats, m, details, liens_fr(plats, m) if fr_seul else None))

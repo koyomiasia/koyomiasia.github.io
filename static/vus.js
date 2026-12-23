@@ -530,6 +530,11 @@ function T(fr, en) {
       t.textContent = (jour(d, tz) !== jour(d, 'Europe/Paris') ? d.toLocaleDateString(loc, { weekday: 'short' }) + ' ' : '') + heure;
     }
   });
+  // Dates de premier épisode (heure exacte connue) : date locale du visiteur.
+  document.querySelectorAll('time.d').forEach(function (t) {
+    var d = new Date(t.getAttribute('datetime'));
+    if (!isNaN(d) && jour(d, tz) !== jour(d, 'Europe/Paris')) t.textContent = d.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
+  });
   document.querySelectorAll('.tz').forEach(function (s) { s.textContent = T('votre heure locale', 'your local time'); });
   document.querySelectorAll('.tz-note').forEach(function (s) { s.hidden = false; });
 })();

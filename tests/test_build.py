@@ -199,6 +199,18 @@ class TestSite(unittest.TestCase):
             self.assertTrue((self.dossier / code / "anime-hiver-2027.html").exists(), code)
             self.assertIn(f'drapeau-{code}.svg', self.semaine)
 
+    def test_date_debut_heure_de_paris(self):
+        # Mardi 19/01/2027 0h00 au Japon = lundi 18/01 16h00 à Paris : AniList note le 19.
+        tz = build.ZoneInfo("Europe/Paris")
+        m = {"startDate": {"year": 2027, "month": 1, "day": 19},
+             "nextAiringEpisode": {"episode": 1, "airingAt": 1800284400}}
+        build.LANGUE = "fr"
+        d, txt, aff = build.debut_anime(m, tz)
+        self.assertEqual(build.dt.date(2027, 1, 18), d)
+        self.assertIn('<time class="d" datetime="2027-01-18T16:00:00+01:00">18 janvier 2027</time>', aff)
+        sans_heure = {"startDate": {"year": 2027, "month": 1, "day": 19}}
+        self.assertEqual("19 janvier 2027 (date au Japon)", build.debut_anime(sans_heure, tz)[2])
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)
