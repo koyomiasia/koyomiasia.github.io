@@ -147,6 +147,24 @@ class TestSite(unittest.TestCase):
         self.assertNotIn(".ics", (self.dossier / "sitemap.xml").read_text(encoding="utf-8"))
         self.assertIn("https://koyomiasia.goatcounter.com/count", self.semaine)
 
+    def test_version_anglaise(self):
+        en = (self.dossier / "en" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', en)
+        self.assertIn("Anime release schedule this week", en)
+        self.assertIn('href="../style.css', en)
+        self.assertIn('hreflang="fr"', en)
+        self.assertIn('href="en/index.html"', self.semaine)
+        self.assertIn("Wednesday, December 16, 2026", en)
+        for fr in ("Épisode", "Où regarder", "Mentions légales", "Catégories", "heure de Paris"):
+            self.assertNotIn(fr, en, fr)
+        self.assertEqual(set(), build.MANQUANTES)
+        for nom in ("en/anime-serie-test-gamma-4.html", "en/anime-hiver-2027.html", "en/watchlist.html",
+                    "en/mentions-legales.html", "en/anime-serie-test-gamma-4.ics"):
+            self.assertTrue((self.dossier / nom).exists(), nom)
+        self.assertIn("Next episode", (self.dossier / "en/anime-serie-test-gamma-4.html").read_text(encoding="utf-8"))
+        self.assertIn("en/anime-serie-test-gamma-4.html", (self.dossier / "sitemap.xml").read_text(encoding="utf-8"))
+        self.assertIn('<time class="h" datetime="2026-12-17T18:00:00+01:00">18:00</time>', self.semaine)
+
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
         self.assertIn("février 2027", av)

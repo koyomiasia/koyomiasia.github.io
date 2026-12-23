@@ -27,6 +27,49 @@ from zoneinfo import ZoneInfo
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import anilist  # noqa: E402
+from traductions import EN, JOURS_EN, MOIS_EN, SAISONS_EN  # noqa: E402
+
+# Langue de la page en cours de génération ("fr" ou "en"), changée par construire().
+LANGUE = "fr"
+MANQUANTES: set[str] = set()  # textes sans traduction anglaise (vérifié par les tests)
+
+
+def en() -> bool:
+    return LANGUE == "en"
+
+
+def t(texte: str) -> str:
+    """Traduit un texte français dans la langue de la page."""
+    if not en() or not texte:
+        return texte
+    if texte not in EN:
+        MANQUANTES.add(texte)
+        return texte
+    return EN[texte]
+
+
+class Brut(str):
+    """Morceau de HTML déjà sûr (pas d'échappement dans les cartes)."""
+
+
+def cap(texte: str) -> str:
+    """Majuscule initiale sans toucher au reste (« december » resterait en minuscule avec capitalize)."""
+    return texte[:1].upper() + texte[1:]
+
+
+def assets() -> str:
+    """Préfixe des fichiers communs (CSS, JS, images) : la version anglaise est dans /en/."""
+    return "../" if en() else ""
+
+
+def heure(q: dt.datetime, complet: bool = False) -> Brut:
+    """Heure de Paris, que vus.js convertit à l'heure locale du visiteur hors de France."""
+    texte = cap(date_txt(q.date())) + (", " if en() else " à ") + f"{q:%H:%M}" if complet else f"{q:%H:%M}"
+    return Brut(f'<time class="{"hc" if complet else "h"}" datetime="{q.isoformat()}">{e(texte)}</time>')
+
+
+def tz_label() -> str:
+    return f'<span class="tz">{e(t("heure de Paris"))}</span>'
 
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
@@ -69,6 +112,23 @@ CATEGORIES_ANIME = [
 ]
 
 
+def fmt(code) -> str:
+    return t(FORMATS.get(code, ""))
+
+
+def genre_txt(g: str) -> str:
+    return g if en() else GENRES.get(g, g)
+
+
+def pays_txt(code) -> str:
+    return t(PAYS.get(code, ""))
+
+
+def plateformes_video() -> list[str]:
+    return ["crunchyroll", "netflix", "hidive", "disney", "prime"] if en() else \
+        ["crunchyroll", "adn", "netflix", "disney", "prime"]
+
+
 def categories_de(media: dict) -> list[str]:
     genres = set(media.get("genres") or [])
     tags = {t["name"] for t in (media.get("tags") or [])
@@ -80,14 +140,14 @@ def categories_de(media: dict) -> list[str]:
 
 
 def barre_filtres(cles_presentes: set[str]) -> str:
-    puces = ['<button type="button" class="filtre" data-filtre="" aria-pressed="true">Tous</button>']
-    puces += [f'<button type="button" class="filtre" data-filtre="{cle}" aria-pressed="false">{e(nom)}</button>'
+    puces = [f'<button type="button" class="filtre" data-filtre="" aria-pressed="true">{e(t("Tous"))}</button>']
+    puces += [f'<button type="button" class="filtre" data-filtre="{cle}" aria-pressed="false">{e(t(nom))}</button>'
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
-    return ('<input id="recherche" class="recherche" type="search" placeholder="Rechercher un titre…" '
-            'aria-label="Rechercher un titre" autocomplete="off">'
-            '<p class="titre-filtres">Catégories</p>'
-            '<div class="filtres" role="group" aria-label="Filtrer par catégorie">' + "".join(puces)
-            + '</div><p class="vide filtre-vide" hidden>Aucun résultat sur cette page.</p>')
+    return (f'<input id="recherche" class="recherche" type="search" placeholder="{e(t("Rechercher un titre…"))}" '
+            f'aria-label="{e(t("Rechercher un titre"))}" autocomplete="off">'
+            f'<p class="titre-filtres">{e(t("Catégories"))}</p>'
+            f'<div class="filtres" role="group" aria-label="{e(t("Filtrer par catégorie"))}">' + "".join(puces)
+            + f'</div><p class="vide filtre-vide" hidden>{e(t("Aucun résultat sur cette page."))}</p>')
 
 
 SCRIPT_FILTRES = """<script>
@@ -147,16 +207,32 @@ def date_fr(d: dt.date, avec_jour: bool = True) -> str:
     return f"{JOURS[d.weekday()]} {txt}" if avec_jour else txt
 
 
+def date_txt(d: dt.date, avec_jour: bool = True) -> str:
+    """Date dans la langue de la page."""
+    if not en():
+        return date_fr(d, avec_jour)
+    txt = f"{MOIS_EN[d.month - 1]} {d.day}, {d.year}"
+    return f"{JOURS_EN[d.weekday()]}, {txt}" if avec_jour else txt
+
+
+def mois_txt(m: int, annee: int) -> str:
+    return f"{(MOIS_EN if en() else MOIS)[m - 1]} {annee}"
+
+
+def jour_txt(d: dt.date) -> str:
+    return (JOURS_EN if en() else JOURS)[d.weekday()]
+
+
 def date_floue(sd: dict | None) -> tuple[dt.date | None, str]:
     """Convertit une date AniList {year, month, day} (parfois incomplète)."""
     if not sd or not sd.get("year"):
-        return None, "date inconnue"
+        return None, t("date inconnue")
     y, m, j = sd["year"], sd.get("month"), sd.get("day")
     if m and j:
         d = dt.date(y, m, j)
-        return d, date_fr(d, avec_jour=False)
+        return d, date_txt(d, avec_jour=False)
     if m:
-        return dt.date(y, m, 1), f"{MOIS[m - 1]} {y}"
+        return dt.date(y, m, 1), mois_txt(m, y)
     return dt.date(y, 1, 1), str(y)
 
 
@@ -189,6 +265,11 @@ def titre(media: dict) -> tuple[str, str | None]:
     return principal, second
 
 
+def nom_saison(code: str) -> tuple[str, str]:
+    """(nom, mois) de la saison dans la langue de la page."""
+    return SAISONS_EN[code] if en() else SAISONS[code]
+
+
 # --------------------------------------------------------------------------
 # Plateformes légales
 # --------------------------------------------------------------------------
@@ -213,6 +294,8 @@ class Plateformes:
         p = self.par_cle[cle]
         if p.get("affiliation"):
             return p["affiliation"], True
+        if en() and url_sure(p.get("accueil_en")):
+            return p["accueil_en"], False
         return p["accueil"], False
 
     def depuis_anilist(self, media: dict) -> list[tuple[str, str]]:
@@ -228,7 +311,7 @@ class Plateformes:
             if lien.get("type") != "STREAMING" and not self.par_cle[cle].get("lecture"):
                 continue
             langue = (lien.get("language") or "").lower()
-            score = 2 if langue == "french" else 1 if not langue else 0
+            score = 2 if langue == ("english" if en() else "french") else 1 if not langue else 0
             if cle not in choisis or score > choisis[cle][0]:
                 choisis[cle] = (score, url, langue)
         tries = sorted(choisis.items(), key=lambda x: -x[1][0])
@@ -241,6 +324,8 @@ class Plateformes:
         for lien in liens:
             cle, url = lien[0], lien[1]
             langue = lien[2] if len(lien) > 2 else ""
+            if langue == langue_page():
+                langue = ""  # inutile d'indiquer la langue de la page
             href, affilie = self.lien_fiche(cle, url) if url else self.lien_accueil(cle)
             rel = "sponsored noopener" if affilie else "noopener"
             morceaux.append(
@@ -248,6 +333,10 @@ class Plateformes:
                 f'{e(self.par_cle[cle]["nom"])}{f" ({e(langue)})" if langue else ""}</a>'
             )
         return '<div class="plateformes">' + "".join(morceaux) + "</div>"
+
+
+def langue_page() -> str:
+    return "EN" if en() else "FR"
 
 
 # --------------------------------------------------------------------------
@@ -285,9 +374,9 @@ def bloc_avis(cfg: dict) -> str:
     if not lien:
         return ""
     return f"""<section class="avis" aria-labelledby="titre-avis">
-  <h2 id="titre-avis">Une idée pour améliorer le site ?</h2>
-  <p>Un bug, une catégorie qui manque, une plateforme à ajouter… Dites-le-nous, ça prend 30 secondes.</p>
-  <a class="filtre bouton-avis" aria-pressed="true" href="{e(lien)}" target="_blank" rel="noopener">Donner mon avis</a>
+  <h2 id="titre-avis">{e(t("Une idée pour améliorer le site ?"))}</h2>
+  <p>{e(t("Un bug, une catégorie qui manque, une plateforme à ajouter… Dites-le-nous, ça prend 30 secondes."))}</p>
+  <a class="filtre bouton-avis" aria-pressed="true" href="{e(lien)}" target="_blank" rel="noopener">{e(t("Donner mon avis"))}</a>
 </section>"""
 
 
@@ -297,7 +386,7 @@ def bloc_pub(cfg: dict, emplacement: str) -> str:
     if not (pub.get("actif") and pub.get("adsense_client") and slot):
         return ""
     return (
-        f'<aside class="pub" aria-label="Publicité"><span class="pub-label">Publicité</span>'
+        f'<aside class="pub" aria-label="{e(t("Publicité"))}"><span class="pub-label">{e(t("Publicité"))}</span>'
         f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(pub["adsense_client"])}" '
         f'data-ad-slot="{e(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
         f"<script>(adsbygoogle=window.adsbygoogle||[]).push({{}});</script></aside>"
@@ -316,13 +405,13 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
             f'?client={e(pub["adsense_client"])}" crossorigin="anonymous"></script>'
         )
     categories = [(n, sp[:1] + PAGE_SAISON + sp[1:] if n == "Anime" else sp) for n, sp in CATEGORIES]
-    categories += [CATEGORIE_GL] if avec_gl(cfg) else []
+    categories += [CATEGORIE_GL] if avec_gl(cfg) and not en() else []
     code_gv = (cfg.get("stats") or {}).get("google_verification", "")
     if fichier == "index.html":
         site_ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": site["nom"],
                               "url": site["url_base"] + "/"}, ensure_ascii=False)
         script_pub += f'<script type="application/ld+json">{site_ld}</script>'
-    if code_gv and fichier == "index.html":
+    if code_gv and fichier == "index.html" and not en():
         script_pub += f'<meta name="google-site-verification" content="{e(code_gv)}">'
     code_gc = (cfg.get("stats") or {}).get("goatcounter", "")
     if code_gc and re.fullmatch(r"[a-z0-9-]+", code_gc):
@@ -333,12 +422,22 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
         active = any(f == fichier for f, _ in sous_pages) or (
             nom_cat == "Anime" and fichier.startswith("anime-"))
         nav += (f'<a href="{sous_pages[0][0]}"{" aria-current=true" if active else ""}>'
-                f'{e(nom_cat)}</a>')
+                f'{e(t(nom_cat))}</a>')
         if active:
-            sous_nav = '<nav class="sous-nav" aria-label="' + e(nom_cat) + '">' + "".join(
-                f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>{e(t)}</a>'
-                for f, t in sous_pages) + "</nav>"
-    url = f'{site["url_base"]}/{"" if fichier == "index.html" else fichier}'
+            sous_nav = '<nav class="sous-nav" aria-label="' + e(t(nom_cat)) + '">' + "".join(
+                f'<a href="{f}"{" aria-current=page" if f == fichier else ""}>'
+                f'{e(lib if (f, lib) in PAGE_SAISON else t(lib))}</a>'
+                for f, lib in sous_pages) + "</nav>"
+    chemin = "" if fichier == "index.html" else fichier
+    url_fr = f'{site["url_base"]}/{chemin}'
+    url_en = f'{site["url_base"]}/en/{chemin}'
+    url = url_en if en() else url_fr
+    alternates = (f'<link rel="alternate" hreflang="fr" href="{e(url_fr)}">\n'
+                  f'<link rel="alternate" hreflang="en" href="{e(url_en)}">\n'
+                  f'<link rel="alternate" hreflang="x-default" href="{e(url_fr)}">')
+    a = assets()
+    autre_langue = (f'<a class="langue" href="../{chemin or "index.html"}" hreflang="fr" lang="fr">FR</a>' if en()
+                    else f'<a class="langue" href="en/{chemin or "index.html"}" hreflang="en" lang="en">EN</a>')
     if image:
         balises_image = (f'<meta property="og:image" content="{e(image)}">\n'
                          '<meta name="twitter:card" content="summary">')
@@ -347,63 +446,74 @@ def page(cfg: dict, fichier: str, titre_page: str, intro: str, contenu: str, maj
                          '<meta property="og:image:width" content="1200">\n'
                          '<meta property="og:image:height" content="630">\n'
                          '<meta name="twitter:card" content="summary_large_image">')
-    banniere = ('<img class="banniere" src="banniere.jpg" width="1120" height="500" alt="">\n  '
+    banniere = (f'<img class="banniere" src="{a}banniere.jpg" width="1120" height="500" alt="">\n  '
                 if fichier == "index.html" else "")
     return f"""<!DOCTYPE html>
-<html lang="fr">
+<html lang="{LANGUE}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(titre_onglet)}</title>
 <meta name="description" content="{e(intro)}">
 <link rel="canonical" href="{e(url)}">
+{alternates}
 <meta property="og:title" content="{e(titre_onglet)}">
 <meta property="og:site_name" content="{e(site["nom"])}">
 <meta property="og:description" content="{e(intro)}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="fr_FR">
+<meta property="og:locale" content="{"en_US" if en() else "fr_FR"}">
 <meta property="og:url" content="{e(url)}">
 {balises_image}
-<link rel="icon" href="favicon.ico" sizes="48x48">
-<link rel="icon" href="favicon-96.png" sizes="96x96" type="image/png">
-<link rel="icon" href="logo-192.png" sizes="192x192" type="image/png">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="{a}favicon.ico" sizes="48x48">
+<link rel="icon" href="{a}favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="{a}logo-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="{a}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{a}apple-touch-icon.png">
 <meta name="theme-color" content="#6d28d9">
-<link rel="stylesheet" href="style.css?v={version_fichiers()}">
+<link rel="stylesheet" href="{a}style.css?v={version_fichiers()}">
 <script>try{{if(localStorage.getItem('koyomiasia-desc:'+location.pathname)==='0')document.documentElement.classList.add('sans-desc')}}catch(e){{}}</script>
 {script_pub}
 {tete}
 </head>
 <body>
 <header class="entete">
-  <a class="logo" href="index.html" aria-label="{e(site["nom"])} – accueil"><picture><source srcset="logo-sombre.png" media="(prefers-color-scheme: dark)"><img src="logo-clair.png" width="140" height="54" alt="{e(site["nom"])}"></picture></a>
+  <a class="logo" href="index.html" aria-label="{e(site["nom"])} – {e(t("accueil"))}"><picture><source srcset="{a}logo-sombre.png" media="(prefers-color-scheme: dark)"><img src="{a}logo-clair.png" width="140" height="54" alt="{e(site["nom"])}"></picture></a>
   <nav class="categories">{nav}</nav>
+  {autre_langue}
 </header>
 {sous_nav}
 <main>
   {banniere}<h1>{e(titre_page)}</h1>
-  {f'<p class="intro">{e(intro)}</p><button type="button" class="bascule-desc" aria-expanded="true">Masquer la description</button>' if intro else ""}
+  {f'<p class="intro">{e(intro)}</p><button type="button" class="bascule-desc" aria-expanded="true">{e(t("Masquer la description"))}</button>' if intro else ""}
   {bloc_pub(cfg, "haut")}
   {contenu}
   {bloc_pub(cfg, "bas")}
 </main>
 {bloc_avis(cfg)}
 <footer>
-  <p>Mis à jour le {e(date_fr(maj.date()))} à {maj:%H:%M} (heure de Paris).
-  Données anime et manga : <a href="https://anilist.co" rel="noopener">AniList</a>
-  (site non officiel, sans lien avec AniList). Horaires de diffusion japonais convertis
-  à l'heure de Paris ; la mise en ligne en France peut différer selon la plateforme.</p>
-  <p>Nous ne renvoyons que vers des plateformes légales. Certains liens sont affiliés :
-  nous pouvons toucher une commission, sans surcoût pour vous.</p>
-  <p><a href="mentions-legales.html">Mentions légales</a> ·
-  <a href="confidentialite.html">Confidentialité et cookies</a></p>
+  <p>{pied_maj(maj)}</p>
+  <p>{e(t("Nous ne renvoyons que vers des plateformes légales. Certains liens sont affiliés : nous pouvons toucher une commission, sans surcoût pour vous."))}</p>
+  <p><a href="mentions-legales.html">{e(t("Mentions légales"))}</a> ·
+  <a href="confidentialite.html">{e(t("Confidentialité et cookies"))}</a></p>
 </footer>
 {SCRIPT_FILTRES if 'class="filtres"' in contenu else ""}
-<script src="vus.js?v={version_fichiers()}" defer></script>
+<script src="{a}vus.js?v={version_fichiers()}" defer></script>
 </body>
 </html>
 """
+
+
+def pied_maj(maj: dt.datetime) -> str:
+    anilist_lien = '<a href="https://anilist.co" rel="noopener">AniList</a>'
+    if en():
+        return (f"Updated on {e(date_txt(maj.date()))} at {maj:%H:%M} (Paris time). "
+                f"Anime and manga data: {anilist_lien} (unofficial site, not affiliated with AniList). "
+                "Japanese broadcast times are converted automatically; availability may differ by platform "
+                "and country.")
+    return (f"Mis à jour le {e(date_fr(maj.date()))} à {maj:%H:%M} (heure de Paris). "
+            f"Données anime et manga : {anilist_lien} (site non officiel, sans lien avec AniList). "
+            "Horaires de diffusion japonais convertis à l'heure de Paris ; la mise en ligne en France peut "
+            "différer selon la plateforme.")
 
 
 FORMATS_SAISON = {"TV", "TV_SHORT", "ONA"}
@@ -436,7 +546,7 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
         f'<img src="{e(img)}" alt="" loading="lazy" width="90" height="128">' if img
         else f'<div class="sans-image" style="background:{e(couleur)}"></div>'
     )
-    genres = [GENRES.get(g, g) for g in (media.get("genres") or [])[:3]]
+    genres = [genre_txt(g) for g in (media.get("genres") or [])[:3]]
     if liens is None:
         liens = plats.depuis_anilist(media)
     fiche = url_sure(media.get("siteUrl"))
@@ -455,17 +565,17 @@ def carte(plats: Plateformes, media: dict, details: list[str], liens: list | Non
   <div class="infos">
     <h3>{titre_html}</h3>
     {f'<p class="second">{e(second)}</p>' if second else ""}
-    <p class="details">{" · ".join(e(d) for d in details if d)}</p>
+    <p class="details">{" · ".join(d if isinstance(d, Brut) else e(d) for d in details if d)}</p>
     {f'<p class="genres">{e(", ".join(genres))}</p>' if genres else ""}
     {plats.html_liens(liens)}
-    <div class="bas-carte">{vu}{f'<a class="fiche" href="{e(fiche)}" rel="noopener" target="_blank">Fiche AniList</a>' if fiche else ""}</div>
+    <div class="bas-carte">{vu}{f'<a class="fiche" href="{e(fiche)}" rel="noopener" target="_blank">{e(t("Fiche AniList"))}</a>' if fiche else ""}</div>
   </div>
 </article>"""
 
 
 def encadre_plateformes(plats: Plateformes, cles: list[str]) -> str:
     liens = plats.html_liens([(c, None) for c in cles])
-    return f'<section class="ou-regarder"><h2>Où regarder légalement ?</h2>{liens}</section>'
+    return f'<section class="ou-regarder"><h2>{e(t("Où regarder légalement ?"))}</h2>{liens}</section>'
 
 
 # --------------------------------------------------------------------------
@@ -490,18 +600,19 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
     sommaire, sections = [], []
     for i, jour in enumerate(sorted(par_jour)):
         ident = f"j{jour:%Y%m%d}"
-        nom = "Aujourd'hui" if jour == aujourd_hui else "Hier" if jour == aujourd_hui - dt.timedelta(1) \
-            else "Demain" if jour == aujourd_hui + dt.timedelta(1) else JOURS[jour.weekday()].capitalize()
+        relatif = "Aujourd'hui" if jour == aujourd_hui else "Hier" if jour == aujourd_hui - dt.timedelta(1) \
+            else "Demain" if jour == aujourd_hui + dt.timedelta(1) else ""
+        nom = t(relatif) if relatif else jour_txt(jour).capitalize()
         sommaire.append(f'<a href="#{ident}">{e(nom)} {jour.day}</a>')
-        if nom in ("Hier", "Aujourd'hui", "Demain"):
-            titre_jour = f"{e(nom)} <small>{e(date_fr(jour))}</small>"
+        if relatif:
+            titre_jour = f"{e(nom)} <small>{e(date_txt(jour))}</small>"
         else:
-            titre_jour = e(date_fr(jour).capitalize())
+            titre_jour = e(cap(date_txt(jour)))
         cartes = []
         for quand, d in sorted(par_jour[jour], key=lambda x: (x[0], -(x[1]["media"].get("popularity") or 0))):
             m = d["media"]
-            ep = f'Épisode {d["episode"]}' + (f' / {m["episodes"]}' if m.get("episodes") else "")
-            cartes.append(carte(plats, m, [f"{quand:%H:%M}", ep, FORMATS.get(m.get("format"), "")]))
+            ep = f'{t("Épisode")} {d["episode"]}' + (f' / {m["episodes"]}' if m.get("episodes") else "")
+            cartes.append(carte(plats, m, [heure(quand), ep, fmt(m.get("format"))]))
         sections.append(
             f'<section class="jour" id="{ident}"><h2>{titre_jour}</h2>'
             f'<div class="grille">{"".join(cartes)}</div></section>'
@@ -509,27 +620,34 @@ def page_semaine(cfg, plats, donnees, tz, maj) -> str:
         if i == 1:
             sections.append(bloc_pub(cfg, "milieu"))
     if not sections:
-        sections = ['<p class="vide">Aucune diffusion trouvée pour cette période.</p>']
-    avertissement = (
-        '<p class="avertissement"><strong>À savoir :</strong> les horaires sont ceux de la '
-        "diffusion au Japon, convertis à l'heure de Paris. La <strong>VOSTFR</strong> arrive "
-        "souvent le jour même ou quelques heures plus tard sur les plateformes françaises "
-        "(Crunchyroll, ADN…). La <strong>VF</strong> sort en général plusieurs semaines après, "
-        "et pas pour toutes les séries.</p>"
-    )
+        sections = [f'<p class="vide">{e(t("Aucune diffusion trouvée pour cette période."))}</p>']
+    if en():
+        avertissement = (
+            '<p class="avertissement"><strong>Good to know:</strong> times are those of the Japanese '
+            'broadcast, shown in <span class="tz">Paris time</span><span class="tz-note" hidden> '
+            "(converted for you)</span>. Days follow Paris time. Simulcasts with English subtitles "
+            "usually arrive the same day or a few hours later on Crunchyroll, Netflix or HIDIVE; "
+            "English dubs come later, and not for every series.</p>")
+    else:
+        avertissement = (
+            '<p class="avertissement"><strong>À savoir :</strong> les horaires sont ceux de la '
+            'diffusion au Japon, convertis à l\'<span class="tz">heure de Paris</span>. La <strong>VOSTFR</strong> arrive '
+            "souvent le jour même ou quelques heures plus tard sur les plateformes françaises "
+            "(Crunchyroll, ADN…). La <strong>VF</strong> sort en général plusieurs semaines après, "
+            "et pas pour toutes les séries.</p>")
     presentes = {c for jour in par_jour.values() for _, d in jour for c in categories_de(d["media"])}
     contenu = (
         avertissement
         + barre_filtres(presentes)
-        + '<p class="titre-filtres">Jours</p>'
+        + f'<p class="titre-filtres">{e(t("Jours"))}</p>'
         + f'<nav class="jours">{"".join(sommaire)}</nav>'
         + "".join(sections)
-        + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"])
+        + encadre_plateformes(plats, plateformes_video())
     )
-    return page(cfg, "index.html", "Anime : les sorties de la semaine",
-                "Tous les nouveaux épisodes d'anime jour par jour, à l'heure française, "
-                "avec les plateformes légales où les regarder.", contenu, maj,
-                titre_seo="Calendrier anime : sorties et horaires de la semaine")
+    return page(cfg, "index.html", t("Anime : les sorties de la semaine"),
+                t("Tous les nouveaux épisodes d'anime jour par jour, à l'heure française, "
+                  "avec les plateformes légales où les regarder."), contenu, maj,
+                titre_seo=t("Calendrier anime : sorties et horaires de la semaine"))
 
 
 # --------------------------------------------------------------------------
@@ -613,7 +731,7 @@ def _ics_plier(ligne: str) -> str:
 
 def ics(cfg: dict, m: dict, evts: list, maj: dt.datetime) -> str:
     principal, _ = titre(m)
-    url = f"{cfg['site']['url_base']}/{FICHES[m['id']]}"
+    url = f"{cfg['site']['url_base']}/{'en/' if en() else ''}{FICHES[m['id']]}"
     utc = dt.timezone.utc
     stamp = maj.astimezone(utc).strftime("%Y%m%dT%H%M%SZ")
     nom = _ics_texte(principal)
@@ -621,56 +739,61 @@ def ics(cfg: dict, m: dict, evts: list, maj: dt.datetime) -> str:
               "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-CALNAME:{nom} · KoyomiAsia",
               "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H"]
     for q, n, estime in evts:
-        desc = ("Horaire estimé (même jour et même heure que l'épisode précédent), mis à jour chaque nuit. "
-                if estime else "Diffusion au Japon, heure convertie automatiquement. ") + url
+        desc = (t("Horaire estimé (même jour et même heure que l'épisode précédent), mis à jour chaque nuit. ")
+                if estime else t("Diffusion au Japon, heure convertie automatiquement. ")) + url
+        ep_txt = f"{t('épisode')} {n}"
         lignes += ["BEGIN:VEVENT", f"UID:anilist-{m['id']}-ep{n}@koyomiasia", f"DTSTAMP:{stamp}",
                    f"DTSTART:{q.astimezone(utc):%Y%m%dT%H%M%SZ}", "DURATION:PT30M",
-                   f"SUMMARY:{nom} – épisode {n}" + (" (estimé)" if estime else ""),
+                   f"SUMMARY:{nom} – {ep_txt}" + (f" ({t('estimé')})" if estime else ""),
                    f"DESCRIPTION:{_ics_texte(desc)}", f"URL:{url}",
                    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT10M",
-                   f"DESCRIPTION:{nom} – épisode {n}", "END:VALARM", "END:VEVENT"]
+                   f"DESCRIPTION:{nom} – {ep_txt}", "END:VALARM", "END:VEVENT"]
     lignes.append("END:VCALENDAR")
     return "\r\n".join(_ics_plier(ligne) for ligne in lignes) + "\r\n"
 
 
 def bloc_agenda(cfg: dict, fichier_ics: str) -> str:
     base = cfg["site"]["url_base"]
-    webcal = "webcal://" + base.split("://", 1)[-1] + "/" + fichier_ics
+    webcal = "webcal://" + base.split("://", 1)[-1] + ("/en/" if en() else "/") + fichier_ics
     google = "https://calendar.google.com/calendar/render?cid=" + urllib.parse.quote(webcal, safe="")
     return (
-        '<section class="agenda"><h2>📅 Ajouter à mon agenda</h2>'
-        "<p>Les prochains épisodes s'ajoutent à ton agenda, avec un rappel 10 minutes avant, "
-        "et les horaires se mettent à jour tout seuls.</p>"
+        f'<section class="agenda"><h2>📅 {e(t("Ajouter à mon agenda"))}</h2>'
+        f"<p>{e(t('Les prochains épisodes s’ajoutent à ton agenda, avec un rappel 10 minutes avant, et les horaires se mettent à jour tout seuls.'))}</p>"
         f'<p class="boutons-agenda"><a class="bouton-agenda" href="{e(google)}" rel="noopener" '
-        'target="_blank">Google Agenda</a>'
+        f'target="_blank">{e(t("Google Agenda"))}</a>'
         f'<a class="bouton-agenda" href="{e(webcal)}">iPhone / Outlook</a>'
-        f'<a class="bouton-agenda" href="{e(fichier_ics)}" download>Fichier .ics</a></p>'
-        '<p class="petit">Le fichier .ics ajoute seulement les épisodes déjà connus, sans mise à jour '
-        "automatique. Les épisodes « estimés » sont calculés d'après l'horaire de la semaine précédente.</p>"
+        f'<a class="bouton-agenda" href="{e(fichier_ics)}" download>{e(t("Fichier .ics"))}</a></p>'
+        f'<p class="petit">{e(t("Le fichier .ics ajoute seulement les épisodes déjà connus, sans mise à jour automatique. Les épisodes « estimés » sont calculés d’après l’horaire de la semaine précédente."))}</p>'
         "</section>")
 
 
 def page_saison(cfg, plats, saison: dict, maj) -> str:
     code, annee = saison["code"], saison["annee"]
-    nom, mois = SAISONS[code]
+    nom, mois = nom_saison(code)
     gardes = [m for m in saison.get("medias", []) if garder(m, cfg) and m.get("format") != "MUSIC"]
     cartes = []
     for m in gardes:
         _, debut = date_floue(m.get("startDate"))
-        nb = f'{m["episodes"]} épisodes' if m.get("episodes") else ""
-        cartes.append(carte(plats, m, [f"Début : {debut}", FORMATS.get(m.get("format"), ""), nb]))
+        nb = t("{n} épisodes").format(n=m["episodes"]) if m.get("episodes") else ""
+        cartes.append(carte(plats, m, [t("Début : {d}").format(d=debut), fmt(m.get("format")), nb]))
     if not cartes:
-        contenu = '<p class="vide">La liste de cette saison n\'est pas encore disponible.</p>'
+        contenu = f'<p class="vide">{e(t("La liste de cette saison n’est pas encore disponible."))}</p>'
     else:
         contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
                    + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
                    + f'<div class="grille">{"".join(cartes[30:])}</div>')
     titre_saison = f"{nom} {annee}"
+    if en():
+        return page(cfg, fichier_saison(code, annee), f"{titre_saison.capitalize()} anime",
+                    f"All {len(cartes)} new anime of the {titre_saison} season ({mois}): release dates, "
+                    "episode counts and legal platforms to watch them, from most to least anticipated.",
+                    contenu + encadre_plateformes(plats, plateformes_video()), maj,
+                    titre_seo=f"{titre_saison.capitalize()} anime: the full list of new anime this season")
     return page(cfg, fichier_saison(code, annee), f"Animes de l'{titre_saison}" if nom[0] in "aeéiouh"
                 else f"Animes du {titre_saison}",
                 f"Les {len(cartes)} nouveaux animes de la saison {titre_saison} ({mois}) : dates de sortie, "
                 "nombre d'épisodes et plateformes légales pour les regarder en France, du plus attendu au moins attendu.",
-                contenu + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"]), maj,
+                contenu + encadre_plateformes(plats, plateformes_video()), maj,
                 titre_seo=f"Anime {titre_saison} : la liste des nouveaux animes de la saison")
 
 
@@ -684,54 +807,61 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
         if q >= maj:
             prochain = (q, nae.get("episode"))
     _, debut_txt = date_floue(m.get("startDate"))
-    fmt = FORMATS.get(m.get("format"), "")
-    statut = STATUTS.get(m.get("status"), "")
+    format_txt = fmt(m.get("format"))
+    statut = t(STATUTS.get(m.get("status"), ""))
 
     blocs = []
     if prochain:
         q, n = prochain
-        ep = f"Épisode {n}" + (f" sur {total}" if total else "") if n else "Prochain épisode"
+        ep = (f"{t('Épisode')} {n}" + (t(" sur {total}").format(total=total) if total else "")) if n \
+            else t("Prochain épisode")
         blocs.append(
-            f'<section class="prochain"><h2>Prochain épisode</h2><p class="gros">{e(ep)}</p>'
-            f'<p>{e(date_fr(q.date()).capitalize())} à <strong>{q:%H:%M}</strong> (heure de Paris)</p></section>')
+            f'<section class="prochain"><h2>{e(t("Prochain épisode"))}</h2><p class="gros">{e(ep)}</p>'
+            f'<p><strong>{heure(q, complet=True)}</strong> ({tz_label()})</p></section>')
     elif m.get("status") == "NOT_YET_RELEASED":
         blocs.append(
-            f'<section class="prochain"><h2>Date de sortie au Japon</h2><p class="gros">{e(debut_txt.capitalize())}</p>'
-            "<p>L'heure exacte sera ajoutée dès qu'elle sera connue.</p></section>")
+            f'<section class="prochain"><h2>{e(t("Date de sortie au Japon"))}</h2><p class="gros">{e(cap(debut_txt))}</p>'
+            f"<p>{e(t('L’heure exacte sera ajoutée dès qu’elle sera connue.'))}</p></section>")
 
     texte = []
     if prochain:
         q = prochain[0]
-        texte.append(f"Les nouveaux épisodes de {principal} sortent au Japon le {JOURS[q.weekday()]} "
-                     f"vers {q:%H:%M}, heure de Paris.")
-        texte.append("La VOSTFR arrive en général le jour même ou quelques heures plus tard sur les "
-                     "plateformes légales. La VF, quand elle existe, sort plusieurs semaines après.")
+        if en():
+            texte.append(f"New episodes of {principal} air in Japan every {jour_txt(q.date())} around "
+                         f"{q:%H:%M} Paris time.")
+            texte.append("Simulcasts with English subtitles usually arrive the same day or a few hours later "
+                         "on legal platforms. English dubs, when they exist, come several weeks later.")
+        else:
+            texte.append(f"Les nouveaux épisodes de {principal} sortent au Japon le {JOURS[q.weekday()]} "
+                         f"vers {q:%H:%M}, heure de Paris.")
+            texte.append("La VOSTFR arrive en général le jour même ou quelques heures plus tard sur les "
+                         "plateformes légales. La VF, quand elle existe, sort plusieurs semaines après.")
     liens = plats.depuis_anilist(m)
     if not liens:
-        texte.append("Aucune plateforme légale n'est encore indiquée pour cette série. "
-                     "Cette page sera mise à jour automatiquement dès qu'une diffusion sera annoncée.")
+        texte.append(t("Aucune plateforme légale n'est encore indiquée pour cette série. "
+                       "Cette page sera mise à jour automatiquement dès qu'une diffusion sera annoncée."))
     if texte:
         blocs.append(f'<p class="texte-fiche">{e(" ".join(texte))}</p>')
 
-    details = [fmt, statut, f"{total} épisodes" if total else "", f"Début : {debut_txt}",
-               PAYS.get(m.get("countryOfOrigin"), "")]
+    details = [format_txt, statut, t("{n} épisodes").format(n=total) if total else "",
+               t("Début : {d}").format(d=debut_txt), pays_txt(m.get("countryOfOrigin"))]
     blocs.insert(0, f'<div class="grille fiche-carte">{carte(plats, m, details, liens, lien_fiche=False)}</div>')
 
     if eps:
         lignes = "".join(
-            f'<tr{" class=passe" if q < maj else ""}><td>Épisode {n}</td>'
-            f'<td>{e(date_fr(q.date()).capitalize())}</td><td>{q:%H:%M}</td></tr>' for q, n in eps)
+            f'<tr{" class=passe" if q < maj else ""}><td>{e(t("Épisode"))} {n}</td>'
+            f'<td>{e(cap(date_txt(q.date())))}</td><td>{heure(q)}</td></tr>' for q, n in eps)
         blocs.append(
-            '<section><h2>Épisodes de la semaine</h2><table class="episodes"><thead><tr><th>Épisode</th>'
-            f'<th>Date</th><th>Heure (Paris)</th></tr></thead><tbody>{lignes}</tbody></table></section>')
+            f'<section><h2>{e(t("Épisodes de la semaine"))}</h2><table class="episodes"><thead><tr><th>{e(t("Épisode"))}</th>'
+            f'<th>Date</th><th>{e(t("Heure"))} ({tz_label()})</th></tr></thead><tbody>{lignes}</tbody></table></section>')
     if agenda:
         blocs.append(bloc_agenda(cfg, FICHES[m["id"]][:-5] + ".ics"))
-    blocs.append('<p class="retour"><a href="index.html">← Toutes les sorties de la semaine</a> · '
-                 '<a href="a-venir.html">Prochains animes</a></p>')
+    blocs.append(f'<p class="retour"><a href="index.html">← {e(t("Toutes les sorties de la semaine"))}</a> · '
+                 f'<a href="a-venir.html">{e(t("Prochains animes"))}</a></p>')
 
     img = url_sure((m.get("coverImage") or {}).get("large"))
     donnees_ld = {"@context": "https://schema.org", "@type": "TVSeries", "name": principal,
-                  "genre": [GENRES.get(g, g) for g in (m.get("genres") or [])], "inLanguage": "ja"}
+                  "genre": [genre_txt(g) for g in (m.get("genres") or [])], "inLanguage": "ja"}
     if second:
         donnees_ld["alternateName"] = second
     if img:
@@ -745,7 +875,17 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
     ld = json.dumps(donnees_ld, ensure_ascii=False).replace("</", "<\\/")
     tete = f'<script type="application/ld+json">{ld}</script>'
 
-    if prochain or eps:
+    if en():
+        if prochain or eps:
+            titre_page = f"{principal}: episode release date and time"
+            intro = (f"When is the next episode of {principal} out? Release date and time, converted to your "
+                     "time zone, and legal platforms to watch it with subtitles.")
+            titre_seo = f"{principal}: next episode release time"
+        else:
+            titre_page = f"{principal}: release date"
+            intro = f"Release date of the anime {principal} ({debut_txt}) and legal platforms to watch it."
+            titre_seo = f"{principal}: anime release date"
+    elif prochain or eps:
         titre_page = f"{principal} : date et heure de sortie des épisodes"
         intro = (f"Quand sort le prochain épisode de {principal} ? Date et heure de diffusion en France "
                  "(heure de Paris) et plateformes légales pour le regarder en VOSTFR.")
@@ -760,8 +900,8 @@ def fiche_anime(cfg, plats, m: dict, eps: list, tz, maj: dt.datetime, agenda: bo
 
 
 def liens_fr(plats: Plateformes, media: dict) -> list:
-    """Uniquement les liens officiels en français (sans l'étiquette, implicite)."""
-    return [(cle, url) for cle, url, langue in plats.depuis_anilist(media) if langue == "FR"]
+    """Uniquement les liens officiels dans la langue de la page (français ou anglais)."""
+    return [(cle, url) for cle, url, langue in plats.depuis_anilist(media) if langue == langue_page()]
 
 
 def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, encadre, titre_seo=None,
@@ -782,26 +922,28 @@ def page_liste(cfg, plats, medias, fichier, titre_page, intro, type_media, maj, 
 
     par_mois: dict[str, list] = {}
     for quand, txt, m in items:
-        cle = f"{MOIS[quand.month - 1].capitalize()} {quand.year}" if quand != dt.date.max else "Date à confirmer"
-        details = [f"Début : {txt}", FORMATS.get(m.get("format"), ""), PAYS.get(m.get("countryOfOrigin"), "")]
+        cle = cap(mois_txt(quand.month, quand.year)) if quand != dt.date.max else t("Date à confirmer")
+        details = [t("Début : {d}").format(d=txt), fmt(m.get("format")), pays_txt(m.get("countryOfOrigin"))]
         if type_media == "MANGA":
-            details.append("En cours" if m.get("status") == "RELEASING" else "")
+            details.append(t("En cours") if m.get("status") == "RELEASING" else "")
         par_mois.setdefault(cle, []).append(carte(plats, m, details, liens_fr(plats, m) if fr_seul else None))
     sections = [
         f'<section><h2>{e(mois)}</h2><div class="grille">{"".join(c)}</div></section>'
         for mois, c in par_mois.items()
-    ] or ['<p class="vide">Rien de prévu pour le moment.</p>']
+    ] or [f'<p class="vide">{e(t("Rien de prévu pour le moment."))}</p>']
     milieu = len(sections) // 2
     sections.insert(milieu, bloc_pub(cfg, "milieu"))
     if items:
         sections.insert(0, barre_filtres({c for _, _, m in items for c in categories_de(m)}))
-    return page(cfg, fichier, titre_page, intro, "".join(sections) + encadre, maj, titre_seo)
+    return page(cfg, fichier, t(titre_page), t(intro), "".join(sections) + encadre, maj,
+                t(titre_seo) if titre_seo else None)
 
 
 def encadre_lecture(plats: Plateformes) -> str:
-    cles = [c for c in ("webtoon", "piccoma", "verytoon") if c in plats.par_cle]
+    choix = ("webtoon", "tapas", "tappytoon", "manta") if en() else ("webtoon", "piccoma", "verytoon")
+    cles = [c for c in choix if c in plats.par_cle]
     liens = plats.html_liens([(c, None) for c in cles])
-    return f'<section class="ou-regarder"><h2>Où lire des manhwas en français ?</h2>{liens}</section>'
+    return f'<section class="ou-regarder"><h2>{e(t("Où lire des manhwas en français ?"))}</h2>{liens}</section>'
 
 
 def page_catalogue_manhwa(cfg, plats, medias, maj) -> str:
@@ -809,20 +951,21 @@ def page_catalogue_manhwa(cfg, plats, medias, maj) -> str:
     cartes = []
     for m in gardes:
         an = (m.get("startDate") or {}).get("year")
-        etat = {"RELEASING": "En cours", "FINISHED": "Terminé", "HIATUS": "En pause"}.get(m.get("status"), "")
-        details = [etat, f"depuis {an}" if an else "", f'{m["chapters"]} chapitres' if m.get("chapters") else ""]
+        etat = t({"RELEASING": "En cours", "FINISHED": "Terminé", "HIATUS": "En pause"}.get(m.get("status"), ""))
+        details = [etat, t("depuis {an}").format(an=an) if an else "",
+                   t("{n} chapitres").format(n=m["chapters"]) if m.get("chapters") else ""]
         cartes.append(carte(plats, m, details, liens_fr(plats, m)))
     if not cartes:
-        contenu = '<p class="vide">Catalogue indisponible pour le moment.</p>'
+        contenu = f'<p class="vide">{e(t("Catalogue indisponible pour le moment."))}</p>'
     else:
         contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
                    + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
                    + f'<div class="grille">{"".join(cartes[30:])}</div>')
-    return page(cfg, "catalogue-manhwa.html", "Manhwa : le catalogue en français",
-                f"{len(cartes)} manhwas qu'on peut lire légalement en français, en cours ou terminés, "
-                "classés par popularité. Cherchez un titre ou filtrez par catégorie.",
+    return page(cfg, "catalogue-manhwa.html", t("Manhwa : le catalogue en français"),
+                t("{n} manhwas qu'on peut lire légalement en français, en cours ou terminés, "
+                  "classés par popularité. Cherchez un titre ou filtrez par catégorie.").format(n=len(cartes)),
                 contenu + encadre_lecture(plats), maj,
-                titre_seo="Catalogue manhwa VF : tous les webtoons à lire en français")
+                titre_seo=t("Catalogue manhwa VF : tous les webtoons à lire en français"))
 
 
 def page_catalogue(cfg, plats, medias, maj) -> str:
@@ -830,39 +973,39 @@ def page_catalogue(cfg, plats, medias, maj) -> str:
     cartes = []
     for rang, m in enumerate(gardes, 1):
         _, txt = date_floue(m.get("startDate"))
-        nb = f'{m["episodes"]} épisodes' if m.get("episodes") else ""
-        details = [f"n° {rang}", FORMATS.get(m.get("format"), ""),
+        nb = t("{n} épisodes").format(n=m["episodes"]) if m.get("episodes") else ""
+        details = [f"{t('n°')} {rang}", fmt(m.get("format")),
                    str((m.get("startDate") or {}).get("year") or ""), nb]
         cartes.append(carte(plats, m, details))
     if not cartes:
-        contenu = '<p class="vide">Catalogue indisponible pour le moment.</p>'
+        contenu = f'<p class="vide">{e(t("Catalogue indisponible pour le moment."))}</p>'
     else:
         contenu = (barre_filtres({c for m in gardes for c in categories_de(m)})
                    + f'<div class="grille">{"".join(cartes[:30])}</div>' + bloc_pub(cfg, "milieu")
                    + f'<div class="grille">{"".join(cartes[30:])}</div>')
-    return page(cfg, "catalogue-anime.html", "Anime : le catalogue",
-                f"Les {len(cartes)} animes les plus populaires de tous les temps, classés par popularité, "
-                "avec les plateformes légales où les regarder. Cherchez un titre ou filtrez par catégorie.",
-                contenu + encadre_plateformes(plats, ["crunchyroll", "adn", "netflix", "disney", "prime"]), maj,
-                titre_seo="Catalogue anime : les plus populaires et où les regarder")
+    return page(cfg, "catalogue-anime.html", t("Anime : le catalogue"),
+                t("Les {n} animes les plus populaires de tous les temps, classés par popularité, "
+                  "avec les plateformes légales où les regarder. Cherchez un titre ou filtrez par catégorie.").format(n=len(cartes)),
+                contenu + encadre_plateformes(plats, plateformes_video()), maj,
+                titre_seo=t("Catalogue anime : les plus populaires et où les regarder"))
 
 
 def page_populaires(cfg, plats, medias, maj) -> str:
     cartes = []
     for rang, m in enumerate([m for m in medias if garder(m, cfg) and liens_fr(plats, m)], 1):
         _, txt = date_floue(m.get("startDate"))
-        details = [f"n° {rang}", f"depuis {txt}" if txt != "date inconnue" else "",
-                   f'{m["chapters"]} chapitres' if m.get("chapters") else ""]
+        details = [f"{t('n°')} {rang}", t("depuis {an}").format(an=txt) if txt != t("date inconnue") else "",
+                   t("{n} chapitres").format(n=m["chapters"]) if m.get("chapters") else ""]
         cartes.append(carte(plats, m, details, liens_fr(plats, m)))
     gardes = [m for m in medias if garder(m, cfg) and liens_fr(plats, m)]
     filtres = barre_filtres({c for m in gardes for c in categories_de(m)}) if gardes else ""
     contenu = filtres + (f'<div class="grille">{"".join(cartes[:24])}</div>' + bloc_pub(cfg, "milieu")
                + f'<div class="grille">{"".join(cartes[24:])}</div>') if cartes else \
-        '<p class="vide">Liste indisponible pour le moment.</p>'
-    return page(cfg, "manhwa-en-cours.html", "Manhwa : les plus populaires, en français",
-                "Les manhwas en cours de publication les plus suivis, classés par popularité, "
-                "uniquement ceux qu'on peut lire légalement en français.", contenu + encadre_lecture(plats), maj,
-                titre_seo="Manhwas populaires à lire en français légalement")
+        f'<p class="vide">{e(t("Liste indisponible pour le moment."))}</p>'
+    return page(cfg, "manhwa-en-cours.html", t("Manhwa : les plus populaires, en français"),
+                t("Les manhwas en cours de publication les plus suivis, classés par popularité, "
+                  "uniquement ceux qu'on peut lire légalement en français."), contenu + encadre_lecture(plats), maj,
+                titre_seo=t("Manhwas populaires à lire en français légalement"))
 
 
 def charger_gl(chemin: Path, plats: Plateformes) -> list[dict]:
@@ -913,7 +1056,7 @@ def page_gl(cfg, plats, series, maj) -> str:
   <div class="infos">
     <h3>{e(s["titre"])}</h3>
     {f'<p class="second">{e(s["titre_original"])}</p>' if s.get("titre_original") else ""}
-    <p class="details">{" · ".join(e(d) for d in details if d)}</p>
+    <p class="details">{" · ".join(d if isinstance(d, Brut) else e(d) for d in details if d)}</p>
     {f'<p class="resume">{e(s["resume"])}</p>' if s.get("resume") else ""}
     {plats.html_liens(liens)}
   </div>
@@ -940,6 +1083,15 @@ def page_texte(cfg, fichier, titre_page, corps, maj) -> str:
 def mentions(cfg, maj) -> str:
     contact = cfg["site"].get("contact") or "[adresse de contact à compléter]"
     editeur = cfg["site"].get("editeur") or "[nom ou pseudonyme à compléter]"
+    if en():
+        return page_texte(cfg, "mentions-legales.html", "Legal notice", f"""
+<p><strong>Publisher:</strong> {e(editeur)}. Contact: {e(contact)}.</p>
+<p><strong>Host:</strong> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street,
+San Francisco, CA 94107, United States.</p>
+<p><strong>Data:</strong> anime and manga information comes from the public AniList API. This site is
+neither affiliated with nor endorsed by AniList. Titles, images and trademarks belong to their owners.</p>
+<p><strong>Links:</strong> this site only links to legal streaming and reading platforms and stores.
+Some links are affiliate links.</p>""", maj)
     return page_texte(cfg, "mentions-legales.html", "Mentions légales", f"""
 <p><strong>Éditeur :</strong> {e(editeur)}. Contact : {e(contact)}.</p>
 <p><strong>Hébergeur :</strong> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street,
@@ -952,6 +1104,18 @@ légales. Certains liens sont des liens d'affiliation.</p>""", maj)
 
 
 def confidentialite(cfg, maj) -> str:
+    if en():
+        return page_texte(cfg, "confidentialite.html", "Privacy and cookies", """
+<p>This site has no accounts and does not collect any personal data by itself.</p>
+<p>Your watchlist is stored only in your browser (local storage). It is never sent to our servers or to
+anyone else. Clearing this site's data in your browser deletes it.</p>
+<p>If ads are shown, our ad provider (for example Google AdSense) may set cookies to measure audiences and
+personalise ads, only with your consent, which you can withdraw at any time.</p>
+<p>Affiliate links may let the destination platform know that you came from this site.</p>
+<p>Cover images are loaded from AniList's servers.</p>""" + (
+            "<p>To count visits we use GoatCounter, a cookie-free tool that collects no personal data: it only "
+            "records the page viewed, the referring site, the device type and the country, anonymously.</p>"
+            if (cfg.get("stats") or {}).get("goatcounter") else ""), maj)
     return page_texte(cfg, "confidentialite.html", "Confidentialité et cookies", """
 <p>Ce site ne crée pas de compte et ne collecte aucune donnée personnelle de lui-même.</p>
 <p>La watchlist est enregistrée uniquement dans votre navigateur (stockage local).
@@ -1021,22 +1185,53 @@ def recuperer(cfg: dict, maintenant: dt.datetime) -> dict:
 
 
 def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, sortie: Path, maj: dt.datetime):
+    global LANGUE
     if sortie.exists():
         shutil.rmtree(sortie)
     sortie.mkdir(parents=True)
+    urls = []
+    total = 0
+    for langue in ("fr", "en"):
+        LANGUE = langue
+        dossier = sortie / "en" if en() else sortie
+        dossier.mkdir(exist_ok=True)
+        pages, agendas = pages_langue(cfg, donnees, series_gl, plats, maj)
+        for nom, contenu in pages.items():
+            (dossier / nom).write_text(contenu, encoding="utf-8")
+        for nom, contenu in agendas.items():
+            (dossier / nom).write_bytes(contenu.encode("utf-8"))
+        urls += [("en/" if en() else "") + ("" if n == "index.html" else n) for n in pages]
+        total += len(pages)
+    LANGUE = "fr"
+    for fichier in (RACINE / "static").iterdir():
+        if fichier.is_file():
+            shutil.copy(fichier, sortie / fichier.name)
+
+    base = cfg["site"]["url_base"]
+    plan = "".join(f"<url><loc>{e(base)}/{u}</loc><lastmod>{maj:%Y-%m-%d}</lastmod></url>" for u in urls)
+    (sortie / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{plan}</urlset>\n', encoding="utf-8")
+    (sortie / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
+    (sortie / ".nojekyll").write_text("")
+    print(f"Site généré dans {sortie} ({total} pages, français et anglais)")
+
+
+def pages_langue(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, maj: dt.datetime):
+    """Toutes les pages du site dans la langue en cours (LANGUE)."""
     tz = ZoneInfo(cfg["site"]["fuseau"])
     saison = donnees.get("saison") or {}
     PAGE_SAISON.clear()
     if saison.get("code") in SAISONS:
         PAGE_SAISON.append((fichier_saison(saison["code"], saison["annee"]),
-                            f'{SAISONS[saison["code"]][0].capitalize()} {saison["annee"]}'))
+                            f'{nom_saison(saison["code"])[0].capitalize()} {saison["annee"]}'))
     fiches, agendas = fiches_anime(cfg, plats, donnees, tz, maj)
     pages = {
         "index.html": page_semaine(cfg, plats, donnees, tz, maj),
         "a-venir.html": page_liste(
             cfg, plats, donnees["anime_a_venir"], "a-venir.html", "Anime : les prochaines séries",
             "Les nouvelles séries et saisons d'anime annoncées pour les trois prochains mois.",
-            "ANIME", maj, encadre_plateformes(plats, ["crunchyroll", "adn", "netflix"]),
+            "ANIME", maj, encadre_plateformes(plats, plateformes_video()[:3]),
             titre_seo="Prochains animes : calendrier des nouvelles séries"),
         "catalogue-anime.html": page_catalogue(cfg, plats, donnees.get("catalogue_anime", []), maj),
         "manga.html": page_liste(
@@ -1052,39 +1247,21 @@ def construire(cfg: dict, donnees: dict, series_gl: list, plats: Plateformes, so
             fr_seul=True, recents_d_abord=True),
         "catalogue-manhwa.html": page_catalogue_manhwa(cfg, plats, donnees.get("catalogue_manhwa", []), maj),
         "manhwa-en-cours.html": page_populaires(cfg, plats, donnees.get("manhwa_en_cours", []), maj),
-        "watchlist.html": page(cfg, "watchlist.html", "Ma watchlist",
-            "Cliquez sur « + Watchlist » sur une carte, ou ajoutez n'importe quel titre à la main : à voir, en cours (avec votre épisode) ou vu. "
-            "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé.",
+        "watchlist.html": page(cfg, "watchlist.html", t("Ma watchlist"),
+            t("Cliquez sur « + Watchlist » sur une carte, ou ajoutez n'importe quel titre à la main : à voir, en cours (avec votre épisode) ou vu. "
+              "Votre liste reste uniquement dans ce navigateur : pas de compte, rien n'est envoyé."),
             '<div id="liste-vus" data-categories="' + e(json.dumps(
-                [[c, n] for c, n, _, _ in CATEGORIES_ANIME], ensure_ascii=False)) + '">'
-            '<p class="vide">Chargement…</p></div>', maj),
+                [[c, t(n)] for c, n, _, _ in CATEGORIES_ANIME], ensure_ascii=False)) + '">'
+            f'<p class="vide">{e(t("Chargement…"))}</p></div>', maj),
         "mentions-legales.html": mentions(cfg, maj),
         "confidentialite.html": confidentialite(cfg, maj),
     }
-    if avec_gl(cfg):
+    if avec_gl(cfg) and not en():
         pages["gl-dramas.html"] = page_gl(cfg, plats, series_gl, maj)
     if PAGE_SAISON:
         pages[PAGE_SAISON[0][0]] = page_saison(cfg, plats, saison, maj)
     pages.update(fiches)
-    for nom, contenu in pages.items():
-        (sortie / nom).write_text(contenu, encoding="utf-8")
-    for nom, contenu in agendas.items():
-        (sortie / nom).write_bytes(contenu.encode("utf-8"))
-    for fichier in (RACINE / "static").iterdir():
-        if fichier.is_file():
-            shutil.copy(fichier, sortie / fichier.name)
-
-    base = cfg["site"]["url_base"]
-    urls = "".join(
-        f"<url><loc>{e(base)}/{'' if n == 'index.html' else n}</loc><lastmod>{maj:%Y-%m-%d}</lastmod></url>"
-        for n in pages
-    )
-    (sortie / "sitemap.xml").write_text(
-        f'<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
-    (sortie / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
-    (sortie / ".nojekyll").write_text("")
-    print(f"Site généré dans {sortie} ({len(pages)} pages)")
+    return pages, agendas
 
 
 def main(argv=None):
