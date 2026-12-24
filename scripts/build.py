@@ -167,9 +167,10 @@ def barre_filtres(cles_presentes: set[str]) -> str:
               for cle, nom, _, _ in CATEGORIES_ANIME if cle in cles_presentes]
     return (f'<input id="recherche" class="recherche" type="search" placeholder="{e(t("Rechercher un titre…"))}" '
             f'aria-label="{e(t("Rechercher un titre"))}" autocomplete="off">'
-            f'<p class="titre-filtres">{e(t("Catégories"))}</p>'
+            f'<details class="bloc-filtres"><summary class="bouton-filtrer">{e(t("Filtrer"))}'
+            '<span class="choix-filtre"></span></summary>'
             f'<div class="filtres" role="group" aria-label="{e(t("Filtrer par catégorie"))}">' + "".join(puces)
-            + f'</div><p class="vide filtre-vide" hidden>{e(t("Aucun résultat sur cette page."))}</p>')
+            + f'</div></details><p class="vide filtre-vide" hidden>{e(t("Aucun résultat sur cette page."))}</p>')
 
 
 SCRIPT_FILTRES = """<script>
@@ -182,6 +183,8 @@ SCRIPT_FILTRES = """<script>
   function appliquer(cle) {
     cleActive = cle;
     boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filtre === cle ? 'true' : 'false'); });
+    var choix = document.querySelector('.choix-filtre'), actif = document.querySelector('.filtre[data-filtre="' + cle + '"]');
+    if (choix) choix.textContent = cle && actif ? ' : ' + actif.textContent : '';
     var mots = recherche ? sansAccents(recherche.value.trim()) : '';
     var visibles = 0;
     document.querySelectorAll('.carte[data-cat]').forEach(function (c) {
@@ -205,7 +208,11 @@ SCRIPT_FILTRES = """<script>
   boutons.forEach(function (b) { b.addEventListener('click', function () { appliquer(b.dataset.filtre); }); });
   if (recherche) recherche.addEventListener('input', function () { appliquer(cleActive); });
   var depart = location.hash.slice(1);
-  if (depart && document.querySelector('.filtre[data-filtre="' + depart + '"]')) appliquer(depart);
+  if (depart && document.querySelector('.filtre[data-filtre="' + depart + '"]')) {
+    appliquer(depart);
+    var bloc = document.querySelector('.bloc-filtres');
+    if (bloc) bloc.open = true;
+  }
 })();
 </script>"""
 

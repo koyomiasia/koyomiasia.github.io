@@ -175,6 +175,11 @@ var TRAD_JS = {
     if (Object.keys(TRAD_JS[l]).some(function (k) { return TRAD_JS[l][k] === undefined; })) console.warn('TRAD_JS incomplet : ' + l);
   });
 })();
+// Ajouts postérieurs (hors de l'ordre des listes ci-dessus).
+(function () {
+  var plus = { 'Filtrer': { zh: '篩選', nl: 'Filteren', es: 'Filtrar', pt: 'Filtrar', de: 'Filtern', id: 'Saring' } };
+  Object.keys(plus).forEach(function (k) { Object.keys(plus[k]).forEach(function (l) { TRAD_JS[l][k] = plus[k][l]; }); });
+})();
 // Menu des langues : se ferme quand on clique ailleurs.
 document.addEventListener('click', function (ev) {
   document.querySelectorAll('details.langue[open]').forEach(function (d) { if (!d.contains(ev.target)) d.removeAttribute('open'); });
@@ -214,7 +219,7 @@ function T(fr, en) {
   if (!zone) return;
   var CATEGORIES = [];
   try { CATEGORIES = JSON.parse(zone.dataset.categories || '[]'); } catch (e) {}
-  var filtreActif = '', typeActif = '';
+  var filtreActif = '', typeActif = ''; var filtresOuverts = false;
   var NOMS_TYPES = { anime: T('Anime', 'Anime'), manga: T('Manga', 'Manga'), manhwa: T('Manhwa', 'Manhwa') };
   var recherche = el0('input', { id: 'recherche', 'class': 'recherche', type: 'search',
     placeholder: T('Rechercher dans ma watchlist…', 'Search my watchlist…'), 'aria-label': T('Rechercher dans ma watchlist', 'Search my watchlist'), autocomplete: 'off' });
@@ -447,14 +452,19 @@ function T(fr, en) {
     if (!presentes[filtreActif]) filtreActif = '';
     var dispo = CATEGORIES.filter(function (c) { return presentes[c[0]]; });
     if (dispo.length) {
-      zone.appendChild(el('p', { 'class': 'titre-filtres' }, T('Catégories', 'Categories')));
+      var bloc = el('details', { 'class': 'bloc-filtres' });
+      if (filtresOuverts) bloc.open = true;
+      bloc.addEventListener('toggle', function () { filtresOuverts = bloc.open; });
+      var nomActif = (dispo.filter(function (c) { return c[0] === filtreActif; })[0] || [])[1];
+      bloc.appendChild(el('summary', { 'class': 'bouton-filtrer' }, T('Filtrer', 'Filter') + (nomActif ? ' : ' + nomActif : '')));
       var barre = el('div', { 'class': 'filtres', role: 'group', 'aria-label': T('Filtrer par catégorie', 'Filter by category') });
       [['', T('Tous', 'All')]].concat(dispo).forEach(function (c) {
         var b = el('button', { type: 'button', 'class': 'filtre', 'aria-pressed': c[0] === filtreActif ? 'true' : 'false' }, c[1]);
         b.addEventListener('click', function () { filtreActif = c[0]; afficher(); });
         barre.appendChild(b);
       });
-      zone.appendChild(barre);
+      bloc.appendChild(barre);
+      zone.appendChild(bloc);
     }
     if (filtreActif) ids = ids.filter(function (id) { return (' ' + (l[id].cat || '') + ' ').indexOf(' ' + filtreActif + ' ') >= 0; });
     var mots = sansAccents(recherche.value.trim());
