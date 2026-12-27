@@ -10,7 +10,7 @@ on:
   workflow_dispatch:       # bouton « Run workflow » pour lancer à la main
 
 permissions:
-  contents: read
+  contents: write   # pour enregistrer l'archive des fiches sur la branche « donnees »
   pages: write
   id-token: write
 
@@ -28,8 +28,25 @@ jobs:
           python-version: "3.12"
       - name: Tests
         run: python -m unittest discover -s tests -v
+      - name: Récupérer l'archive des fiches (branche donnees)
+        run: |
+          if git fetch --depth=1 origin donnees 2>/dev/null; then
+            git show FETCH_HEAD:archive-fiches.json > "$RUNNER_TEMP/archive-fiches.json" || echo '{}' > "$RUNNER_TEMP/archive-fiches.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/archive-fiches.json"
+          fi
       - name: Générer le site
-        run: python scripts/build.py --sortie dist
+        run: python scripts/build.py --sortie dist --archive "$RUNNER_TEMP/archive-fiches.json"
+      - name: Enregistrer l'archive des fiches
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf donnees && mkdir donnees && cd donnees
+          git init -q -b donnees
+          cp ../archive-fiches.json .
+          git add archive-fiches.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Archive des fiches : $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" donnees
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

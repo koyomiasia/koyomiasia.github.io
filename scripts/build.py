@@ -748,16 +748,35 @@ def fiches_anime(cfg, plats, donnees, tz, maj) -> dict[str, str]:
     for m in donnees.get("anime_a_venir", []) + (donnees.get("saison") or {}).get("medias", []):
         if garder(m, cfg) and m.get("id") and m.get("format") != "MUSIC":
             medias.setdefault(m["id"], m)
+    # Fiches des animes qui ne sont plus diffusés cette semaine ni annoncés : gardées en ligne
+    # (Google les a peut-être indexées), sans agenda puisque les horaires ne sont plus suivis.
+    archives = set()
+    for cle, a in (donnees.get("archive") or {}).items():
+        m = a.get("media") or {}
+        if m.get("id") and m["id"] not in medias and garder(m, cfg):
+            medias[m["id"]] = m
+            archives.add(m["id"])
     FICHES.clear()
     FICHES.update({i: nom_fiche(m) for i, m in medias.items()})
     pages, agendas = {}, {}
     for i, m in medias.items():
-        evts = episodes_agenda(m, sorted(episodes.get(i, [])), tz, maj)
+        evts = [] if i in archives else episodes_agenda(m, sorted(episodes.get(i, [])), tz, maj)
         if evts:
             agendas[FICHES[i][:-5] + ".ics"] = ics(cfg, m, evts, maj)
         pages[FICHES[i]] = fiche_anime(cfg, plats, m, sorted(episodes.get(i, [])), tz, maj, bool(evts))
     return pages, agendas
 
+
+
+def maj_archive(cfg: dict, donnees: dict, archive: dict, maj: dt.datetime) -> dict:
+    """Ajoute à l'archive des fiches les animes qui ont une fiche cette nuit (id -> media, date)."""
+    archive = dict(archive)
+    medias = [d.get("media") for d in donnees.get("diffusions", [])]
+    medias += donnees.get("anime_a_venir", []) + (donnees.get("saison") or {}).get("medias", [])
+    for m in medias:
+        if m and m.get("id") and garder(m, cfg) and m.get("format") != "MUSIC":
+            archive[str(m["id"])] = {"media": m, "vu": maj.date().isoformat()}
+    return archive
 
 
 def episodes_agenda(m: dict, eps: list, tz, maj: dt.datetime) -> list:
@@ -1319,6 +1338,7 @@ def main(argv=None):
     p.add_argument("--donnees", type=Path, help="générer depuis un fichier JSON sauvegardé")
     p.add_argument("--sauver", type=Path, help="enregistrer les données AniList récupérées")
     p.add_argument("--sortie", type=Path, default=RACINE / "dist")
+    p.add_argument("--archive", type=Path, help="fichier JSON des fiches à garder en ligne (mis à jour)")
     p.add_argument("--maintenant", help="date/heure à simuler (ISO), pour les tests")
     args = p.parse_args(argv)
 
@@ -1335,6 +1355,10 @@ def main(argv=None):
         donnees = recuperer(cfg, maj)
     if args.sauver:
         args.sauver.write_text(json.dumps(donnees, ensure_ascii=False), encoding="utf-8")
+    if args.archive:
+        ancienne = json.loads(args.archive.read_text(encoding="utf-8")) if args.archive.exists() else {}
+        donnees["archive"] = maj_archive(cfg, donnees, ancienne, maj)
+        args.archive.write_text(json.dumps(donnees["archive"], ensure_ascii=False), encoding="utf-8")
 
     construire(cfg, donnees, series_gl, plats, args.sortie, maj)
 

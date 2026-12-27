@@ -1,5 +1,6 @@
 """Tests hors ligne : génèrent le site depuis des données AniList d'exemple."""
 import datetime as dt
+import json
 import shutil
 import sys
 import tempfile
@@ -210,6 +211,26 @@ class TestSite(unittest.TestCase):
         self.assertIn('<time class="d" datetime="2027-01-18T16:00:00+01:00">18 janvier 2027</time>', aff)
         sans_heure = {"startDate": {"year": 2027, "month": 1, "day": 19}}
         self.assertEqual("19 janvier 2027 (date au Japon)", build.debut_anime(sans_heure, tz)[2])
+
+    def test_archive_des_fiches(self):
+        # Un anime qui n'est plus diffusé garde sa fiche (sans agenda) grâce à l'archive.
+        dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dossier)
+        archive = dossier / "archive.json"
+        ancien = {"id": 999, "title": {"romaji": "Ancienne Serie", "english": None}, "format": "TV",
+                  "status": "FINISHED", "startDate": {"year": 2026, "month": 4, "day": 5}, "episodes": 12,
+                  "genres": ["Action"], "tags": [], "externalLinks": [], "countryOfOrigin": "JP",
+                  "isAdult": False, "nextAiringEpisode": None}
+        archive.write_text(json.dumps({"999": {"media": ancien, "vu": "2026-06-01"}}), encoding="utf-8")
+        build.main(["--donnees", str(RACINE / "tests/fixtures/anilist.json"), "--sortie", str(dossier / "site"),
+                    "--maintenant", "2026-12-16T12:00:00+01:00", "--archive", str(archive)])
+        self.assertTrue((dossier / "site/anime-ancienne-serie-999.html").exists())
+        self.assertTrue((dossier / "site/en/anime-ancienne-serie-999.html").exists())
+        self.assertFalse((dossier / "site/anime-ancienne-serie-999.ics").exists())
+        self.assertIn("anime-ancienne-serie-999.html", (dossier / "site/sitemap.xml").read_text(encoding="utf-8"))
+        maj = json.loads(archive.read_text(encoding="utf-8"))
+        self.assertIn("999", maj)
+        self.assertEqual("2026-12-16", maj["4"]["vu"])  # les fiches de la semaine y entrent
 
     def test_dates_incompletes(self):
         av = (self.dossier / "a-venir.html").read_text(encoding="utf-8")
